@@ -22,3 +22,19 @@ Admin: https://gbnt.us/admin/
 New models: edit core/models.py, run `python manage.py makemigrations` locally
 (or `docker compose run --rm app python manage.py makemigrations`), commit the
 migration file, rebuild. Migrations apply automatically on container start.
+
+## Login security
+- Admin requires password + authenticator-app code (django-two-factor-auth). Sign in at /account/login/;
+  /admin/ redirects there. Manage the app and backup codes at /account/two_factor/.
+- 5 failed logins from one IP address lock that address for 1 hour (django-axes). Locks by IP only,
+  so nobody can lock the real user out by typing their username.
+- The real visitor IP comes from the rightmost X-Forwarded-For entry that Caddy sets
+  (core/middleware.py). This depends on the app being reachable only through Caddy.
+
+Recovery (run in /opt/stack/sites/gbnt):
+    docker compose exec app python manage.py axes_reset_ip <ip>          # unlock one address
+    docker compose exec app python manage.py axes_reset                  # clear all lockouts
+    docker compose exec app python manage.py two_factor_disable <user>   # lost phone and backup codes
+    docker compose exec app python manage.py changepassword <user>
+
+Tests: docker compose exec app python manage.py test
