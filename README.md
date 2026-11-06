@@ -40,6 +40,7 @@ migration file, rebuild. Migrations apply automatically on container start.
   give a post a banner image in its Image field.
 - Highlight block: in any page body, add "Highlight" for a green-glow panel with a heading, text
   and an optional button (link to a page or an outside address).
+- Title glow: every page has a "Green glow behind title" checkbox (on by default) just under its title.
 - Green glow behind pages: editor -> Settings -> Site appearance (off by default).
 - Documents: upload into the "Members only" folder (Documents -> collection) for sign-in-only files,
   or the Root folder for public files. Documents are always served through the app, which checks

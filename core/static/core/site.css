@@ -72,6 +72,14 @@ form.inline { display: inline; margin: 0; }
 .hero-intro { display: block; margin-top: .8rem; color: #c9cac6; }
 .hero:hover .hero-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 
+/* Page title, with the optional green glow (checkbox on each page) */
+.page-title { margin-bottom: 1.25rem; }
+.page-title h1 { margin: 0; }
+.page-title .meta { margin: 0 0 .5rem; }
+.page-title.glow-title { background: var(--flare); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 2.25rem 2rem 2rem; margin-bottom: 1.75rem; }
+.page-title.glow-title .meta + h1, .page-title.glow-title h1 + .meta { margin-top: .5rem; }
+
 /* Highlight block */
 .highlight { background: var(--flare); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 2rem 2rem 2.2rem; margin: 2rem 0; }

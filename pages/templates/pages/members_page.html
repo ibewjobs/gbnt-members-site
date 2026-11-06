@@ -1,8 +1,10 @@
 {% extends "content_base.html" %}
 {% load wagtailcore_tags %}
 {% block content %}
-  <h1>{% if member %}Welcome, {{ member.user.first_name }}{% else %}{{ page.title }}{% endif %}</h1>
-  {% if member %}<p class="meta">Lot{{ member.lots.count|pluralize }}: {{ member.lot_list }}</p>{% endif %}
+  <header class="page-title{% if page.title_glow %} glow-title{% endif %}">
+    <h1>{% if member %}Welcome, {{ member.user.first_name }}{% else %}{{ page.title }}{% endif %}</h1>
+    {% if member %}<p class="meta">Lot{{ member.lots.count|pluralize }}: {{ member.lot_list }}</p>{% endif %}
+  </header>
   {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
   {% include_block page.body %}
   {% if sections %}

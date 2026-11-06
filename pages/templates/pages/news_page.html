@@ -1,8 +1,10 @@
 {% extends "content_base.html" %}
 {% load wagtailcore_tags %}
 {% block content %}
-  <p class="meta"><a href="{% pageurl page.get_parent %}">{{ page.get_parent.title }}</a> · {{ page.date|date:"F j, Y" }}</p>
-  <h1>{{ page.title }}</h1>
+  <header class="page-title{% if page.title_glow %} glow-title{% endif %}">
+    <p class="meta"><a href="{% pageurl page.get_parent %}">{{ page.get_parent.title }}</a> · {{ page.date|date:"F j, Y" }}</p>
+    <h1>{{ page.title }}</h1>
+  </header>
   {% if page.intro %}<p class="lead">{{ page.intro }}</p>{% endif %}
   {% include_block page.body %}
 {% endblock %}

@@ -333,3 +333,28 @@ class AppearanceTests(SiteTests.__base__):
                                              "token-otp_token": str(totp(d.bin_key)).zfill(6)}, **IP)
         r = self.client.get("/cms/settings/pages/siteappearance/", follow=True)
         self.assertContains(r, "Green glow behind pages")
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class TitleGlowTests(SiteTests.__base__):
+    def test_on_by_default_for_every_page_type(self):
+        from pages.models import StandardPage
+        home = HomePage.objects.get()
+        news = NewsIndexPage.objects.get(url_path="/home/news/")
+        news.add_child(instance=NewsPage(title="Work party"))
+        home.add_child(instance=StandardPage(title="About"))
+        for url in ["/", "/news/", "/news/work-party/", "/about/"]:
+            self.assertContains(self.client.get(url), 'class="page-title glow-title"', msg_prefix=url)
+
+    def test_checkbox_off_removes_glow_on_that_page_only(self):
+        news = NewsIndexPage.objects.get(url_path="/home/news/")
+        post = news.add_child(instance=NewsPage(title="Work party"))
+        post.title_glow = False
+        post.save_revision().publish()
+        r = self.client.get("/news/work-party/")
+        self.assertContains(r, 'class="page-title"')
+        self.assertNotContains(r, "glow-title")
+        self.assertContains(self.client.get("/news/"), 'class="page-title glow-title"')
+
+    def test_existing_pages_get_glow_after_upgrade(self):
+        self.assertTrue(all(p.title_glow for p in [HomePage.objects.get(), MembersPage.objects.get()]))
