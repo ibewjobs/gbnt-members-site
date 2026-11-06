@@ -26,6 +26,9 @@ migration file, rebuild. Migrations apply automatically on container start.
 ## Login security
 - Admin requires password + authenticator-app code (django-two-factor-auth). Sign in at /account/login/;
   /admin/ redirects there. Manage the app and backup codes at /account/two_factor/.
+- "Don't ask again on this computer" on the code step skips the code (not the password) for
+  30 days in that browser. Changing the password or re-scanning the authenticator forgets
+  every remembered computer; clearing that browser's cookies forgets just that one.
 - 5 failed logins from one IP address lock that address for 1 hour (django-axes). Locks by IP only,
   so nobody can lock the real user out by typing their username.
 - The real visitor IP comes from the rightmost X-Forwarded-For entry that Caddy sets

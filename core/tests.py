@@ -26,11 +26,14 @@ class LoginSecurityTests(TestCase):
             "auth-password": password,
         }, **from_ip(ip))
 
-    def token_step(self, token, ip="203.0.113.10"):
-        return self.client.post(LOGIN, {
-            "login_view-current_step": "token",
-            "token-otp_token": token,
-        }, **from_ip(ip))
+    def token_step(self, token, ip="203.0.113.10", remember=False):
+        data = {"login_view-current_step": "token", "token-otp_token": token}
+        if remember:
+            data["token-remember"] = "on"
+        return self.client.post(LOGIN, data, **from_ip(ip))
+
+    def code(self, device):
+        return str(totp(device.bin_key)).zfill(6)
 
     def test_healthz(self):
         self.assertEqual(self.client.get("/healthz").json(), {"ok": True})
@@ -89,6 +92,56 @@ class LoginSecurityTests(TestCase):
         r = self.password_step("correct-horse-9", ip="203.0.113.10")
         self.assertNotEqual(r.status_code, 429)
         self.assertTrue(r.wsgi_request.user.is_authenticated)
+
+
+@override_settings(STORAGES=STORAGES)
+class RememberComputerTests(LoginSecurityTests.__base__):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser("gbntadmin", "a@example.com", "correct-horse-9")
+        self.device = TOTPDevice.objects.create(user=self.user, name="default", confirmed=True)
+
+    password_step = LoginSecurityTests.password_step
+    token_step = LoginSecurityTests.token_step
+    code = LoginSecurityTests.code
+
+    def remembered_login(self):
+        self.password_step("correct-horse-9")
+        self.token_step(self.code(self.device), remember=True)
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+        cookie = next(c for k, c in self.client.cookies.items() if k.startswith("remember-cookie_"))
+        self.assertEqual(int(cookie["max-age"]), 30 * 24 * 3600)
+        self.assertTrue(cookie["httponly"])
+        # A browser's logout keeps this cookie; the test client's logout wipes all cookies
+        self.client.logout()
+        self.client.cookies[cookie.key] = cookie.value
+
+    def test_offers_checkbox(self):
+        r = self.password_step("correct-horse-9")
+        self.assertContains(r, "token-remember")
+
+    def test_remembered_computer_needs_password_only(self):
+        self.remembered_login()
+        self.password_step("correct-horse-9")      # no code this time
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+
+    def test_remembered_computer_still_needs_password(self):
+        self.remembered_login()
+        self.password_step("wrong-password")
+        self.assertNotEqual(self.client.get("/admin/").status_code, 200)
+
+    def test_password_change_forgets_computers(self):
+        self.remembered_login()
+        self.user.set_password("new-horse-10"); self.user.save()
+        r = self.password_step("new-horse-10")
+        self.assertContains(r, "token-otp_token")   # asks for the code again
+        self.assertNotEqual(self.client.get("/admin/").status_code, 200)
+
+    def test_without_checkbox_code_is_asked_again(self):
+        self.password_step("correct-horse-9")
+        self.token_step(self.code(self.device))
+        self.client.logout()
+        r = self.password_step("correct-horse-9")
+        self.assertContains(r, "token-otp_token")
 
 
 class ClientIPTests(TestCase):

@@ -98,6 +98,15 @@ LOGIN_URL = "two_factor:login"
 LOGIN_REDIRECT_URL = "two_factor:profile"
 OTP_TOTP_ISSUER = "gbnt.us"
 
+# "Don't ask again on this computer" checkbox on the code step: skips the code
+# (not the password) for 30 days in that browser. The cookie is signed and tied
+# to the user's password and authenticator, so changing either voids every
+# remembered computer.
+TWO_FACTOR_REMEMBER_COOKIE_AGE = 30 * 24 * 3600
+TWO_FACTOR_REMEMBER_COOKIE_SECURE = not DEBUG
+TWO_FACTOR_REMEMBER_COOKIE_HTTPONLY = True
+TWO_FACTOR_REMEMBER_COOKIE_SAMESITE = "Lax"
+
 # Lockout: 5 failed logins from one IP address blocks that address for 1 hour.
 # Locks by IP only, so an attacker can't lock the real user out by username.
 AXES_FAILURE_LIMIT = 5
