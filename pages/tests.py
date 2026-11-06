@@ -292,3 +292,44 @@ class SiteNameTests(SiteTests.__base__):
         u = get_user_model().objects.create_user("pat@example.com", "pat@example.com", "x", first_name="Pat", is_active=False)
         accounts.approve(Member.objects.create(user=u, status=Member.Status.PENDING))
         self.assertIn("https://example.org/account/login/", mail.outbox[-1].body)
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class AppearanceTests(SiteTests.__base__):
+    def test_highlight_block_on_home_page(self):
+        news = NewsIndexPage.objects.get(url_path="/home/news/")
+        HomePage.objects.update(body=[{"type": "highlight", "value": {
+            "heading": "Annual meeting Saturday", "text": "<p>Bring your lot number.</p>",
+            "link_page": news.pk, "link_url": "", "link_text": "Details"}}])
+        html = self.client.get("/").content.decode()
+        self.assertIn('class="highlight"', html)
+        self.assertIn("Annual meeting Saturday", html)
+        self.assertIn("Bring your lot number.", html)
+        self.assertIn('href="/news/">Details</a>', html)
+
+    def test_highlight_without_link_has_no_button(self):
+        HomePage.objects.update(body=[{"type": "highlight", "value": {
+            "heading": "Quiet hours 10pm", "text": "", "link_page": None, "link_url": "", "link_text": ""}}])
+        html = self.client.get("/").content.decode()
+        section = html[html.index('class="highlight"'):html.index("</section>")]
+        self.assertNotIn("btn", section)
+
+    def test_page_glow_off_by_default_and_switchable(self):
+        from wagtail.models import Site
+        from pages.models import SiteAppearance
+        self.assertNotContains(self.client.get("/news/"), '<body class="glow">')
+        appearance = SiteAppearance.for_site(Site.objects.get(is_default_site=True))
+        appearance.page_glow = True
+        appearance.save()
+        for url in ["/", "/news/", "/account/login/"]:
+            self.assertContains(self.client.get(url), '<body class="glow">', msg_prefix=url)
+
+    def test_appearance_settings_page_in_editor(self):
+        u = get_user_model().objects.create_superuser("gbntadmin", "steve@example.com", "correct-horse-9")
+        d = TOTPDevice.objects.create(user=u, name="default", confirmed=True)
+        self.client.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "gbntadmin",
+                                             "auth-password": "correct-horse-9"}, **IP)
+        self.client.post("/account/login/", {"login_view-current_step": "token",
+                                             "token-otp_token": str(totp(d.bin_key)).zfill(6)}, **IP)
+        r = self.client.get("/cms/settings/pages/siteappearance/", follow=True)
+        self.assertContains(r, "Green glow behind pages")

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'core/site.css' %}">
   {% block extra_media %}{% endblock %}
 </head>
-<body>
+<body{% if settings.pages.SiteAppearance.page_glow %} class="glow"{% endif %}>
   {% wagtailuserbar %}
   <header class="site-header">
     <a class="brand" href="/">{% site_name %}</a>

@@ -1,0 +1,8 @@
+{% load wagtailcore_tags %}
+<section class="highlight">
+  <h2 class="highlight-heading">{{ value.heading }}</h2>
+  {% if value.text %}<div class="highlight-text">{{ value.text }}</div>{% endif %}
+  {% if value.link_page or value.link_url %}
+    <a class="btn btn-primary" href="{% if value.link_page %}{% pageurl value.link_page %}{% else %}{{ value.link_url }}{% endif %}">{{ value.link_text|default:"Read more" }}</a>
+  {% endif %}
+</section>

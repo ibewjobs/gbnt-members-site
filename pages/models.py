@@ -2,6 +2,7 @@ from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models
 from django.utils import timezone
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
+from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 from wagtail.search import index
@@ -97,3 +98,14 @@ class MembersPage(Page):
         context["latest_news"] = (NewsPage.objects.live().descendant_of(self)
                                   .order_by("-date", "-first_published_at")[:5])
         return context
+
+
+@register_setting(icon="cog")
+class SiteAppearance(BaseSiteSetting):
+    """Editor -> Settings -> Site appearance."""
+    page_glow = models.BooleanField(
+        "Green glow behind pages", default=False,
+        help_text="A soft green glow across the top of every page, like the home page banner.")
+
+    class Meta:
+        verbose_name = "Site appearance"
