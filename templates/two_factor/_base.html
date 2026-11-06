@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Gold Bar Nature Trails</title>
+  <link rel="stylesheet" href="{% static 'core/account.css' %}">
+  {% block extra_media %}{% endblock %}
+</head>
+<body>
+  <header class="site-header"><a href="/">Gold Bar Nature Trails</a></header>
+  {% block content_wrapper %}
+    <main class="container">
+      {% block content %}{% endblock %}
+    </main>
+  {% endblock %}
+</body>
+</html>

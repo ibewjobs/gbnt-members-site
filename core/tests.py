@@ -35,6 +35,12 @@ class LoginSecurityTests(TestCase):
     def test_healthz(self):
         self.assertEqual(self.client.get("/healthz").json(), {"ok": True})
 
+    def test_login_page_uses_site_template(self):
+        r = self.client.get(LOGIN)
+        self.assertNotContains(r, "Provide a template named")
+        self.assertNotContains(r, "cdnjs.cloudflare.com")
+        self.assertContains(r, "account.css")
+
     def test_admin_requires_login(self):
         r = self.client.get("/admin/", follow=True)
         self.assertEqual(r.redirect_chain[-1][0].split("?")[0], LOGIN)

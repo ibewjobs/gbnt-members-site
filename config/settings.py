@@ -46,7 +46,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],  # project overrides (e.g. two_factor/_base.html)
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
