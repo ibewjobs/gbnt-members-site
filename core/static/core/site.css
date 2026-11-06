@@ -105,8 +105,9 @@ body.glow .site-header { background: rgba(5,5,5,.55); }
 .card-intro { color: var(--muted); font-size: .93rem; }
 .card:hover { border-color: #3a3a3a; }
 .post-summary { padding: 1.1rem 0; border-bottom: 1px solid var(--border); }
-.post-summary h3 a { text-decoration: none; }
-.post-summary h3 a:hover { text-decoration: underline; }
+.post-summary .post-title { font-size: 1.1rem; margin: 0 0 .25rem; letter-spacing: 0; }
+.post-summary .post-title a { text-decoration: none; }
+.post-summary .post-title a:hover { text-decoration: underline; }
 .post-summary p { margin: .25rem 0 0; }
 .sections { padding-left: 1.2rem; }
 .pager { display: flex; gap: 1rem; margin-top: 1.5rem; align-items: center; }

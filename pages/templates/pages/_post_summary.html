@@ -1,6 +1,6 @@
-{% load wagtailcore_tags %}
+{% load wagtailcore_tags %}{# heading level follows the page: h2 when the list sits right under the page title, h3 under a section heading #}
 <article class="post-summary">
-  <h3><a href="{% pageurl post %}">{{ post.title }}</a></h3>
+  {% if level == 2 %}<h2 class="post-title"><a href="{% pageurl post %}">{{ post.title }}</a></h2>{% else %}<h3 class="post-title"><a href="{% pageurl post %}">{{ post.title }}</a></h3>{% endif %}
   <p class="meta">{{ post.date|date:"F j, Y" }}</p>
   {% if post.intro %}<p>{{ post.intro }}</p>{% endif %}
 </article>

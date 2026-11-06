@@ -12,6 +12,6 @@
   {% endif %}
   {% if latest_news %}
     <h2>Latest member news</h2>
-    {% for post in latest_news %}{% include "pages/_post_summary.html" %}{% endfor %}
+    {% for post in latest_news %}{% include "pages/_post_summary.html" with level=3 %}{% endfor %}
   {% endif %}
 {% endblock %}

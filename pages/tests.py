@@ -358,3 +358,35 @@ class TitleGlowTests(SiteTests.__base__):
 
     def test_existing_pages_get_glow_after_upgrade(self):
         self.assertTrue(all(p.title_glow for p in [HomePage.objects.get(), MembersPage.objects.get()]))
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class HeadingOrderTests(SiteTests.__base__):
+    """No skipped heading levels (what Wagtail's accessibility checker flags)."""
+    member_login = SiteTests.member_login
+
+    def levels(self, html):
+        main = html[html.index('<main'):html.index('</main>')]
+        return [int(n) for n in re.findall(r"<h([1-6])[\s>]", main)]
+
+    def assert_no_skips(self, url):
+        levels = self.levels(self.client.get(url).content.decode())
+        self.assertEqual(levels[0], 1, url)
+        for a, b in zip(levels, levels[1:]):
+            self.assertLessEqual(b, a + 1, f"{url}: h{a} then h{b}")
+
+    def test_news_list_and_post(self):
+        news = NewsIndexPage.objects.get(url_path="/home/news/")
+        news.add_child(instance=NewsPage(title="Reconciliation", intro="Summary"))
+        self.assert_no_skips("/news/")
+        self.assert_no_skips("/news/reconciliation/")
+        self.assertContains(self.client.get("/news/"), '<h2 class="post-title">')
+
+    def test_home_and_members(self):
+        news = NewsIndexPage.objects.get(url_path="/home/members/news/")
+        news.add_child(instance=NewsPage(title="Minutes"))
+        NewsIndexPage.objects.get(url_path="/home/news/").add_child(instance=NewsPage(title="Public"))
+        self.assert_no_skips("/")
+        self.member_login()
+        self.assert_no_skips("/members/")
+        self.assert_no_skips("/members/news/")
