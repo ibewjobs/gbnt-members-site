@@ -21,8 +21,10 @@ class HomePage(Page):
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         # Latest public news (members-only news never shows here)
-        context["latest_news"] = (NewsPage.objects.live().public().descendant_of(self)
-                                  .order_by("-date", "-first_published_at")[:3])
+        latest = list(NewsPage.objects.live().public().descendant_of(self)
+                      .order_by("-date", "-first_published_at")[:4])
+        context["featured"] = latest[0] if latest else None
+        context["latest_news"] = latest[1:]
         return context
 
 
@@ -56,9 +58,12 @@ class NewsIndexPage(Page):
 class NewsPage(Page):
     date = models.DateField("Post date", default=timezone.localdate)
     intro = models.CharField(max_length=300, blank=True, help_text="One or two sentences shown in the list of posts.")
+    image = models.ForeignKey("wagtailimages.Image", null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name="+", help_text="Optional. Shown as the banner when this is the featured post.")
     body = StreamField(ContentBlocks(), blank=True)
 
-    content_panels = Page.content_panels + [FieldPanel("date"), FieldPanel("intro"), FieldPanel("body")]
+    content_panels = Page.content_panels + [FieldPanel("date"), FieldPanel("intro"), FieldPanel("image"),
+                                            FieldPanel("body")]
     search_fields = Page.search_fields + [index.SearchField("intro"), index.SearchField("body")]
     parent_page_types = ["pages.NewsIndexPage"]
     subpage_types = []

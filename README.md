@@ -1,5 +1,10 @@
 # gbnt.us — Django starter
 
+## Site name and address
+- Name: Wagtail editor -> Settings -> Sites -> (the site) -> Site name. Used in the header, browser
+  tab titles, the editor, email subjects, sign-offs and the email sender name. Takes effect right away.
+- Address: SITE_URL in .env (email links). Restart the app after changing it: docker compose up -d
+
 Runs as two containers: `app` (Django + gunicorn on 127.0.0.1:8201) and `db` (Postgres 17).
 Caddy handles HTTPS and proxies to 8201. WhiteNoise serves static files, so Caddy needs no static block.
 
@@ -28,6 +33,11 @@ migration file, rebuild. Migrations apply automatically on container start.
 - Starter pages: Home, News (public, /news/), Members (/members/, signed-in only) with Member news
   (/members/news/). Anything added under Members inherits its sign-in requirement; any page's privacy
   can be changed from its "..." menu -> Privacy in the editor.
+- Layout: the top menu lists Home's child pages that have "Show in menus" ticked (page editor ->
+  Promote tab); the left sidebar lists the pages inside the current section (news lists show their
+  latest posts). Menus only ever list pages the visitor is allowed to open. Drag pages in the editor's
+  page list to reorder the menus. The home page's "Featured" banner is the newest public news post;
+  give a post a banner image in its Image field.
 - Documents: upload into the "Members only" folder (Documents -> collection) for sign-in-only files,
   or the Root folder for public files. Documents are always served through the app, which checks
   the folder's privacy. Images are always public: put anything sensitive in a document instead.

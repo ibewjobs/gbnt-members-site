@@ -12,6 +12,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from django_otp.plugins.otp_email.models import EmailDevice
 
 from . import emails
+from .site import site_name
 from .models import Lot, Member
 
 CODE_TTL = timedelta(minutes=15)
@@ -58,7 +59,7 @@ def send_code(member):
     member.email_code_attempts = 0
     member.save(update_fields=["email_code_hash", "email_code_sent_at", "email_code_attempts"])
     emails.send(member.user.email, "signup_code", {"code": code, "member": member},
-                "Your gbnt.us confirmation code")
+                f"Your {site_name()} confirmation code")
 
 
 def can_resend(member):
@@ -87,11 +88,11 @@ def check_code(member, code):
 def notify_staff_of_signup(member):
     if settings.MEMBER_SIGNUP_NOTIFY:
         emails.send(settings.MEMBER_SIGNUP_NOTIFY, "staff_new_signup", {"member": member},
-                    f"New gbnt.us member signup: {member}")
+                    f"New {site_name()} member signup: {member}")
 
 
 def notify_existing_account(email):
-    emails.send(email, "already_registered", {"email": email}, "About your gbnt.us signup")
+    emails.send(email, "already_registered", {"email": email}, f"About your {site_name()} signup")
 
 
 @transaction.atomic
@@ -107,7 +108,7 @@ def approve(member, by=None):
     # New-device check for members: a code emailed to them
     if not EmailDevice.objects.filter(user=user).exists():
         EmailDevice.objects.create(user=user, name="default", confirmed=True)
-    emails.send(user.email, "approved", {"member": member}, "Your gbnt.us account is ready")
+    emails.send(user.email, "approved", {"member": member}, f"Your {site_name()} account is ready")
 
 
 def end_sessions(user):

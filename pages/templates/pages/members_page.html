@@ -1,6 +1,5 @@
-{% extends "base.html" %}
+{% extends "content_base.html" %}
 {% load wagtailcore_tags %}
-{% block main_class %} wide{% endblock %}
 {% block content %}
   <h1>{% if member %}Welcome, {{ member.user.first_name }}{% else %}{{ page.title }}{% endif %}</h1>
   {% if member %}<p class="meta">Lot{{ member.lots.count|pluralize }}: {{ member.lot_list }}</p>{% endif %}

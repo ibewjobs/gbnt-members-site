@@ -1,0 +1,9 @@
+{% load wagtailcore_tags wagtailimages_tags %}
+<a class="card" href="{% pageurl post %}">
+  {% if post.image %}{% image post.image fill-640x360 alt="" %}{% endif %}
+  <span class="card-body">
+    <span class="meta">{{ post.date|date:"M j, Y" }}</span>
+    <span class="card-title">{{ post.title }}</span>
+    {% if post.intro %}<span class="card-intro">{{ post.intro }}</span>{% endif %}
+  </span>
+</a>

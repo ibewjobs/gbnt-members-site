@@ -141,7 +141,7 @@ class MemberSignInTests(TestCase):
         mail.outbox.clear()
         r = self.password_step(email="PAT@example.com")      # email is case-insensitive
         self.assertContains(r, "token-otp_token")
-        self.assertEqual(mail.outbox[0].subject, "Your gbnt.us sign-in code")
+        self.assertEqual(mail.outbox[0].subject, "Your GBNT Working Group sign-in code")
         self.assertEqual(self.client.get("/members/").status_code, 302)   # not in yet
         self.token_step(code_in(mail.outbox[0]), remember=True)
         r = self.client.get("/members/")

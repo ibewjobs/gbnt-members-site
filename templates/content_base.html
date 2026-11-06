@@ -1,0 +1,4 @@
+{% extends "base.html" %}{# content pages: section sidebar on the left #}
+{% load site_nav %}
+{% block layout_class %}with-sidebar{% endblock %}
+{% block sidebar %}<aside class="sidebar">{% section_nav %}</aside>{% endblock %}

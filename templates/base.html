@@ -1,9 +1,9 @@
-{% load static wagtailcore_tags wagtailuserbar %}<!doctype html>
+{% load static wagtailcore_tags wagtailuserbar site_nav site_tags %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% if page %}{{ page.seo_title|default:page.title }}{% endif %}{% endblock %} · Gold Bar Nature Trails</title>
+  <title>{% block title %}{% if page %}{{ page.seo_title|default:page.title }}{% endif %}{% endblock %} · {% site_name %}</title>
   {% if page.search_description %}<meta name="description" content="{{ page.search_description }}">{% endif %}
   <link rel="stylesheet" href="{% static 'core/site.css' %}">
   {% block extra_media %}{% endblock %}
@@ -11,22 +11,25 @@
 <body>
   {% wagtailuserbar %}
   <header class="site-header">
-    <a class="brand" href="/">Gold Bar Nature Trails</a>
-    <nav>
-      <a href="/news/">News</a>
-      <a href="/members/">Members</a>
+    <a class="brand" href="/">{% site_name %}</a>
+    <nav class="top-menu" aria-label="Main">{% top_menu %}</nav>
+    <div class="account">
       {% if user.is_authenticated %}
         <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">Sign out</button></form>
       {% else %}
         <a href="{% url 'two_factor:login' %}">Sign in</a>
+        <a class="pill" href="{% url 'signup' %}">Join</a>
       {% endif %}
-    </nav>
+    </div>
   </header>
   {% block content_wrapper %}
-    <main class="container{% block main_class %}{% endblock %}">
-      {% if messages %}{% for m in messages %}<div class="alert alert-success">{{ m }}</div>{% endfor %}{% endif %}
-      {% block content %}{% endblock %}
-    </main>
+    <div class="layout {% block layout_class %}narrow{% endblock %}">
+      {% block sidebar %}{% endblock %}
+      <main class="content">
+        {% if messages %}{% for m in messages %}<div class="alert alert-success">{{ m }}</div>{% endfor %}{% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
   {% endblock %}
 </body>
 </html>

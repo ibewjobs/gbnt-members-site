@@ -1,12 +1,17 @@
-"""GBNT site settings. Everything secret or host-specific comes from .env."""
+"""Site settings. Everything secret or host-specific comes from .env."""
 import os
 from pathlib import Path
 
 import dj_database_url
 
+from core.site import lazy_code_subject, lazy_from_email, lazy_site_name
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+# The site's address, used in email links. The site's name is set in the editor:
+# Wagtail -> Settings -> Sites -> Site name.
+SITE_URL = os.environ.get("SITE_URL", "https://gbnt.us").rstrip("/")
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS]
@@ -111,8 +116,8 @@ MEDIA_URL = "/media/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Wagtail ---------------------------------------------------------------
-WAGTAIL_SITE_NAME = "Gold Bar Nature Trails"
-WAGTAILADMIN_BASE_URL = os.environ.get("SITE_URL", "https://gbnt.us")
+WAGTAIL_SITE_NAME = lazy_site_name()
+WAGTAILADMIN_BASE_URL = SITE_URL
 WAGTAILSEARCH_BACKENDS = {"default": {"BACKEND": "wagtail.search.backends.database"}}
 # Private pages and documents send visitors to our sign-in page
 WAGTAIL_FRONTEND_LOGIN_URL = "/account/login/"
@@ -138,7 +143,9 @@ if EMAIL_HOST:
     EMAIL_TIMEOUT = 15
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Gold Bar Nature Trails <noreply@gbnt.us>")
+# Sender: "<site name> <address>". DEFAULT_FROM_EMAIL in .env overrides the whole thing.
+DEFAULT_FROM_ADDRESS = os.environ.get("DEFAULT_FROM_ADDRESS", "noreply@gbnt.us")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or lazy_from_email()
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Who gets an email when a new member confirms their address and needs approval
 MEMBER_SIGNUP_NOTIFY = [e.strip() for e in os.environ.get("MEMBER_SIGNUP_NOTIFY", "").split(",") if e.strip()]
@@ -158,9 +165,10 @@ AUTHENTICATION_BACKENDS = [
 LOGIN_URL = "two_factor:login"
 LOGIN_REDIRECT_URL = "/members/"
 LOGOUT_REDIRECT_URL = "/"
-OTP_TOTP_ISSUER = "gbnt.us"
+from urllib.parse import urlparse as _urlparse
+OTP_TOTP_ISSUER = _urlparse(SITE_URL).hostname or "gbnt.us"  # label in authenticator apps
 # Members' new-device code, emailed to them
-OTP_EMAIL_SUBJECT = "Your gbnt.us sign-in code"
+OTP_EMAIL_SUBJECT = lazy_code_subject()
 OTP_EMAIL_BODY_TEMPLATE_PATH = "core/email/login_code.txt"
 OTP_EMAIL_TOKEN_VALIDITY = 600
 

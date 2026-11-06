@@ -1,7 +1,7 @@
-Hi {{ member.user.first_name }},
+{% load site_tags %}Hi {{ member.user.first_name }},
 
-Your gbnt.us confirmation code is: {{ code }}
+Your {% site_name %} confirmation code is: {{ code }}
 
-It's good for 15 minutes. If you didn't sign up at gbnt.us, ignore this email and no account will be created.
+It's good for 15 minutes. If you didn't sign up at {% site_url %}, ignore this email and no account will be created.
 
-Gold Bar Nature Trails
+{% site_name %}

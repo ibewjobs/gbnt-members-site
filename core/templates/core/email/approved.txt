@@ -1,8 +1,8 @@
-Hi {{ member.user.first_name }},
+{% load site_tags %}Hi {{ member.user.first_name }},
 
-Your gbnt.us member account is approved. Sign in here:
-https://gbnt.us/account/login/
+Your {% site_name %} member account is approved. Sign in here:
+{% site_url %}/account/login/
 
 The first time you sign in on each computer or phone, we'll email you a short code to confirm it's you.
 
-Gold Bar Nature Trails
+{% site_name %}

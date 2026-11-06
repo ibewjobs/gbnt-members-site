@@ -39,13 +39,13 @@ def create_structure(apps, schema_editor):
             depth=len(path) // 4, numchild=numchild, url_path=url_path, live=True,
             show_in_menus=menu, locale=locale, translation_key=uuid.uuid4(), **fields)
 
-    home = make(HomePage, "homepage", "Gold Bar Nature Trails", "home", "00010001", 2, "/home/", menu=False)
+    home = make(HomePage, "homepage", "GBNT Working Group", "home", "00010001", 2, "/home/", menu=False)
     make(NewsIndexPage, "newsindexpage", "News", "news", "000100010001", 0, "/home/news/")
     members = make(MembersPage, "memberspage", "Members", "members", "000100010002", 1, "/home/members/")
     make(NewsIndexPage, "newsindexpage", "Member news", "news", "0001000100020001", 0, "/home/members/news/")
 
     Site.objects.create(hostname="localhost", port=80, root_page_id=home.pk, is_default_site=True,
-                        site_name="Gold Bar Nature Trails")
+                        site_name="GBNT Working Group")
 
     # Members area: signed-in users only (covers every page under it)
     PageViewRestriction.objects.create(page_id=members.pk, restriction_type="login")

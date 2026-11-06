@@ -1,8 +1,8 @@
-Someone (probably you) tried to create a gbnt.us account with this email address, but it already has one.
+{% load site_tags %}Someone (probably you) tried to create a {% site_name %} account with this email address, but it already has one.
 
-Sign in: https://gbnt.us/account/login/
-Forgot your password? https://gbnt.us/account/password/reset/
+Sign in: {% site_url %}/account/login/
+Forgot your password? {% site_url %}/account/password/reset/
 
 If this wasn't you, you can ignore this email.
 
-Gold Bar Nature Trails
+{% site_name %}

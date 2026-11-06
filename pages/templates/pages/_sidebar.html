@@ -1,0 +1,26 @@
+{% load wagtailcore_tags %}
+{% if section %}
+<details class="sidebar-toggle" open>
+  <summary>In {{ section.title }}</summary>
+  <nav class="sidebar-nav" aria-label="{{ section.title }}">
+    <a class="section-title{% if section_active %} active{% endif %}" href="{% pageurl section %}">{{ section.title }}</a>
+    <ul>
+      {% for item in items %}
+        <li>
+          <a href="{% pageurl item.page %}" class="{% if item.active %}active{% endif %}{% if item.children %} group{% endif %}">{{ item.page.title }}</a>
+          {% if item.children %}
+            <ul>
+              {% for c in item.children %}<li><a href="{% pageurl c.page %}"{% if c.active %} class="active" aria-current="page"{% endif %}>{{ c.page.title }}</a></li>{% endfor %}
+              {% if item.more %}<li><a class="more" href="{% pageurl item.page %}">All {{ item.page.title|lower }}</a></li>{% endif %}
+            </ul>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="empty">Nothing here yet.</li>
+      {% endfor %}
+    </ul>
+  </nav>
+</details>
+<script>/* phones: start collapsed so the article comes first; computers always show the list */
+if (matchMedia("(max-width: 52rem)").matches) document.currentScript.previousElementSibling.removeAttribute("open");</script>
+{% endif %}

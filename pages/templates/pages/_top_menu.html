@@ -1,0 +1,2 @@
+{% load wagtailcore_tags %}
+{% for item in items %}<a href="{% pageurl item.page %}"{% if item.active %} class="active" aria-current="page"{% endif %}>{{ item.page.title }}</a>{% endfor %}

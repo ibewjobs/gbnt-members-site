@@ -63,7 +63,7 @@ class SiteTests(TestCase):
     # --- structure ---
     def test_starter_structure(self):
         self.assertEqual(HomePage.objects.count(), 1)
-        self.assertContains(self.client.get("/"), "Gold Bar Nature Trails")
+        self.assertContains(self.client.get("/"), "GBNT Working Group")
         self.assertEqual(self.client.get("/news/").status_code, 200)
         self.assertTrue(MembersPage.objects.get().get_view_restrictions().exists())
         self.assertTrue(Collection.objects.get(name="Members only").get_view_restrictions().exists())
@@ -160,3 +160,116 @@ class SiteTests(TestCase):
         self.staff_login()
         r = self.client.get(f"/cms/pages/add/pages/newspage/{self.member_news.pk}/")
         self.assertEqual(r.status_code, 200)
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class NavigationTests(SiteTests.__base__):
+    member_login = SiteTests.member_login
+    post = SiteTests.post
+
+    def setUp(self):
+        self.public_news = NewsIndexPage.objects.get(url_path="/home/news/")
+        self.member_news = NewsIndexPage.objects.get(url_path="/home/members/news/")
+        self.members = MembersPage.objects.get()
+
+    def sidebar(self, html):
+        html = html.decode()
+        start = html.find('<aside class="sidebar">')
+        return html[start:html.find("</aside>", start)] if start >= 0 else ""
+
+    def test_top_menu_lists_sections(self):
+        html = self.client.get("/").content.decode()
+        self.assertIn('href="/news/"', html)
+        self.assertIn('href="/members/"', html)
+
+    def test_top_menu_marks_current_section(self):
+        self.post(self.public_news, "Spring work party")
+        html = self.client.get("/news/spring-work-party/").content.decode()
+        self.assertIn('href="/news/" class="active"', html)
+
+    def test_news_sidebar_lists_posts_newest_first(self):
+        import datetime
+        self.public_news.add_child(instance=NewsPage(title="Older post", date=datetime.date(2026, 1, 1)))
+        self.public_news.add_child(instance=NewsPage(title="Newer post", date=datetime.date(2026, 6, 1)))
+        side = self.sidebar(self.client.get("/news/").content)
+        self.assertIn("Newer post", side)
+        self.assertLess(side.index("Newer post"), side.index("Older post"))
+
+    def test_home_has_featured_banner_and_no_sidebar(self):
+        self.post(self.public_news, "Spring work party", "Bring gloves.")
+        r = self.client.get("/")
+        self.assertContains(r, 'class="hero"')
+        self.assertContains(r, "Spring work party")
+        self.assertEqual(self.sidebar(r.content), "")
+
+    def test_members_sidebar_lists_member_posts(self):
+        self.post(self.member_news, "Board minutes posted")
+        self.member_login()
+        side = self.sidebar(self.client.get("/members/").content)
+        self.assertIn("Member news", side)
+        self.assertIn("Board minutes posted", side)
+
+    def test_group_only_page_hidden_from_sidebar_for_others(self):
+        from django.contrib.auth.models import Group
+        from wagtail.models import PageViewRestriction
+        from pages.models import StandardPage
+        board = Group.objects.create(name="Board")
+        page = self.members.add_child(instance=StandardPage(title="Board only notes"))
+        r = PageViewRestriction.objects.create(page=page, restriction_type="groups")
+        r.groups.add(board)
+        u = self.member_login()
+        self.assertNotIn("Board only notes", self.sidebar(self.client.get("/members/").content))
+        u.groups.add(board)
+        self.assertIn("Board only notes", self.sidebar(self.client.get("/members/").content))
+
+    def test_signin_pages_have_no_sidebar(self):
+        self.assertEqual(self.sidebar(self.client.get("/account/login/").content), "")
+        self.assertEqual(self.sidebar(self.client.get("/account/signup/").content), "")
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class SiteNameTests(SiteTests.__base__):
+    def rename(self, name):
+        from wagtail.models import Site
+        Site.objects.filter(is_default_site=True).update(site_name=name)
+
+    def test_default_name(self):
+        r = self.client.get("/news/")
+        self.assertContains(r, '<a class="brand" href="/">GBNT Working Group</a>', html=True)
+        self.assertContains(r, "News · GBNT Working Group</title>")
+
+    def test_name_from_editor_setting_used_everywhere(self):
+        self.rename("Trail Friends")
+        r = self.client.get("/account/login/")
+        self.assertContains(r, '<a class="brand" href="/">Trail Friends</a>', html=True)
+        self.assertContains(r, "· Trail Friends</title>")
+        from core import accounts
+        u = get_user_model().objects.create_user("pat@example.com", "pat@example.com", "x", first_name="Pat", is_active=False)
+        m = Member.objects.create(user=u, status=Member.Status.PENDING)
+        accounts.approve(m)
+        msg = mail.outbox[-1]
+        self.assertEqual(msg.subject, "Your Trail Friends account is ready")
+        self.assertIn("Trail Friends", msg.body)
+        self.assertEqual(str(msg.from_email), "Trail Friends <noreply@gbnt.us>")
+        self.assertIn("https://gbnt.us/account/login/", msg.body)
+
+    def test_sign_in_code_subject_and_sender_follow_name(self):
+        from django_otp.plugins.otp_email.models import EmailDevice
+        self.rename("Trail Friends")
+        u = get_user_model().objects.create_user("pat@example.com", "pat@example.com", "x")
+        EmailDevice.objects.create(user=u, name="default", confirmed=True).generate_challenge()
+        self.assertEqual(mail.outbox[-1].subject, "Your Trail Friends sign-in code")
+        self.assertIn("Trail Friends <noreply@gbnt.us>", mail.outbox[-1].message()["From"])
+
+    def test_password_reset_email_uses_name(self):
+        self.rename("Trail Friends")
+        get_user_model().objects.create_user("pat@example.com", "pat@example.com", "x")
+        self.client.post("/account/password/reset/", {"email": "pat@example.com"})
+        self.assertEqual(mail.outbox[-1].subject, "Reset your Trail Friends password")
+
+    @override_settings(SITE_URL="https://example.org")
+    def test_site_url_setting_used_in_links(self):
+        from core import accounts
+        u = get_user_model().objects.create_user("pat@example.com", "pat@example.com", "x", first_name="Pat", is_active=False)
+        accounts.approve(Member.objects.create(user=u, status=Member.Status.PENDING))
+        self.assertIn("https://example.org/account/login/", mail.outbox[-1].body)
