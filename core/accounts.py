@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.contrib.sessions.models import Session
 from django.db import transaction
 from django.utils import timezone
@@ -102,6 +103,7 @@ def approve(member, by=None):
     member.approved_at = timezone.now()
     member.approved_by = by
     member.save(update_fields=["status", "approved_at", "approved_by"])
+    user.groups.add(Group.objects.get_or_create(name="Members")[0])  # for group-only pages later
     # New-device check for members: a code emailed to them
     if not EmailDevice.objects.filter(user=user).exists():
         EmailDevice.objects.create(user=user, name="default", confirmed=True)

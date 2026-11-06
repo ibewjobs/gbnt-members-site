@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+{% block main_class %} wide{% endblock %}
+{% block content %}
+  <h1>{{ page.title }}</h1>
+  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
+  {% for post in posts %}{% include "pages/_post_summary.html" %}{% empty %}<p>No posts yet.</p>{% endfor %}
+  {% if posts.has_other_pages %}
+    <nav class="pager">
+      {% if posts.has_previous %}<a href="?page={{ posts.previous_page_number }}">Newer</a>{% endif %}
+      <span>Page {{ posts.number }} of {{ posts.paginator.num_pages }}</span>
+      {% if posts.has_next %}<a href="?page={{ posts.next_page_number }}">Older</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

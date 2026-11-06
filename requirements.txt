@@ -5,3 +5,4 @@ psycopg[binary]>=3.2
 dj-database-url>=2.3
 django-axes>=8.0
 django-two-factor-auth>=1.17
+wagtail>=8.1,<9

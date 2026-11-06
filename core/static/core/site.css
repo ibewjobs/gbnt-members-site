@@ -1,3 +1,78 @@
-body { margin: 0; font-family: system-ui, sans-serif; background: #f6f5f0; color: #1f2a1f; }
-main { max-width: 40rem; margin: 15vh auto; padding: 0 1rem; }
-h1 { font-size: 2rem; margin-bottom: .25rem; }
+/* Login and two-factor pages. Covers the Bootstrap class names the
+   django-two-factor-auth templates use, so no outside CSS is loaded. */
+:root {
+  --bg: #f6f5f0; --surface: #ffffff; --text: #1f2a1f; --muted: #5b665b;
+  --border: #d5d8cf; --accent: #2f6b3a; --accent-hover: #245430;
+  --danger: #a33a2b; --warn-bg: #fff4d6; --ok-bg: #e5f1e3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161a16; --surface: #20261f; --text: #e6eae3; --muted: #a2ab9f;
+    --border: #3a4338; --accent: #6fae74; --accent-hover: #86c08a;
+    --danger: #e0806f; --warn-bg: #3b3420; --ok-bg: #22331f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+.site-header { padding: 1rem; border-bottom: 1px solid var(--border); }
+.site-header a { color: var(--text); text-decoration: none; font-weight: 600; }
+.container { max-width: 28rem; margin: 3rem auto; padding: 0 1rem; }
+.row, [class*="col-"] { all: unset; display: block; }
+h1 { font-size: 1.75rem; margin: 0 0 .5rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); }
+
+form table, form tbody, form tr { display: block; }
+form th, form td { display: block; text-align: left; padding: 0; }
+form th { margin-top: .75rem; }
+label { display: block; font-weight: 600; margin-bottom: .25rem; }
+input[type=text], input[type=password], input[type=number], input[type=email], input[type=tel], select {
+  width: 100%; padding: .55rem .7rem; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+}
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.helptext, .help-block { display: block; color: var(--muted); font-size: .875rem; }
+.errorlist { color: var(--danger); padding-left: 1.1rem; margin: .25rem 0; }
+
+.btn { display: inline-block; padding: .55rem 1rem; font: inherit; border-radius: 6px; border: 1px solid transparent;
+  cursor: pointer; text-decoration: none; color: var(--text); background: transparent; margin: 1rem .5rem 0 0; }
+.btn-primary, .btn-success { background: var(--accent); color: #fff; }
+.btn-primary:hover, .btn-success:hover { background: var(--accent-hover); }
+.btn-secondary, .btn-info, .btn-warning { background: var(--surface); border-color: var(--border); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-link { color: var(--accent); }
+.btn-sm { padding: .3rem .7rem; font-size: .875rem; }
+.btn-block { display: block; width: 100%; }
+.float-right { float: right; }
+
+.alert { padding: .75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+.alert-warning { background: var(--warn-bg); }
+.alert-success { background: var(--ok-bg); }
+.bg-white { background: #fff; padding: .5rem; display: inline-block; border-radius: 6px; } /* QR code */
+.mb-3 { margin-bottom: 1rem; }
+ul { padding-left: 1.2rem; }
+
+/* Header nav, form fields, links */
+.site-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.site-header nav { display: flex; gap: 1rem; align-items: center; }
+.site-header nav a { font-weight: 400; }
+form.inline { display: inline; margin: 0; }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.field { margin-top: .9rem; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.form-links { margin-top: 1.5rem; color: var(--muted); }
+
+/* Content pages */
+.container.wide { max-width: 44rem; }
+.lead { font-size: 1.1rem; }
+h2 { font-size: 1.35rem; margin: 2rem 0 .5rem; }
+h3 { font-size: 1.1rem; margin: 0 0 .25rem; }
+.meta { color: var(--muted); font-size: .9rem; }
+.post-summary { padding: 1rem 0; border-bottom: 1px solid var(--border); }
+.post-summary p { margin: .25rem 0 0; }
+figure { margin: 1.5rem 0; }
+figure img { max-width: 100%; height: auto; border-radius: 6px; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: .25rem; }
+.doc-link a { font-weight: 600; }
+.sections { padding-left: 1.2rem; }
+.pager { display: flex; gap: 1rem; margin-top: 1.5rem; }

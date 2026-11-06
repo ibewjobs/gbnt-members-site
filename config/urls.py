@@ -1,7 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
-from django.urls import include, path, reverse_lazy
+from django.urls import include, path, re_path, reverse_lazy
 from two_factor.urls import urlpatterns as tf_urls
+from wagtail import urls as wagtail_urls
+from wagtail.admin import urls as wagtailadmin_urls
+from wagtail.documents import urls as wagtaildocs_urls
 
 from core import views
 from core.admin_site import StaffAdminSite
@@ -12,14 +15,12 @@ admin.site.__class__ = StaffAdminSite
 pw = "account/password/"
 
 urlpatterns = [
-    path("", views.home, name="home"),
     path("healthz", views.healthz, name="healthz"),
-    path("members/", views.members, name="members"),
 
     # Our versions of two_factor's login and setup pages (same paths, so they take precedence)
     path("account/login/", views.EmailLoginView.as_view(), name="login"),
     path("account/two_factor/setup/", views.AuthenticatorSetupView.as_view(), name="setup"),
-    path("account/logout/", auth_views.LogoutView.as_view(next_page="home"), name="logout"),
+    path("account/logout/", auth_views.LogoutView.as_view(next_page="/"), name="logout"),
 
     path("account/signup/", views.signup, name="signup"),
     path("account/signup/verify/", views.signup_verify, name="signup_verify"),
@@ -41,4 +42,12 @@ urlpatterns = [
 
     path("", include(tf_urls)),  # rest of /account/two_factor/...
     path("admin/", admin.site.urls),
+
+    # Wagtail: editor, documents (served through a view that checks folder privacy),
+    # and image files. Only image folders are served straight from disk; documents never are.
+    path("cms/", include(wagtailadmin_urls)),
+    path("documents/", include(wagtaildocs_urls)),
+    re_path(r"^media/(?P<path>(?:original_images|images)/.+)$", views.media_image),
+
+    path("", include(wagtail_urls)),  # every other URL is a Wagtail page; must stay last
 ]

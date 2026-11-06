@@ -42,7 +42,7 @@ class LoginSecurityTests(TestCase):
         r = self.client.get(LOGIN)
         self.assertNotContains(r, "Provide a template named")
         self.assertNotContains(r, "cdnjs.cloudflare.com")
-        self.assertContains(r, "account.css")
+        self.assertContains(r, "site.css")
 
     def test_admin_requires_login(self):
         r = self.client.get("/admin/", follow=True)

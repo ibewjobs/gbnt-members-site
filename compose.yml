@@ -4,6 +4,8 @@ services:
     restart: unless-stopped
     env_file: .env
     ports: ["127.0.0.1:8201:8000"]
+    volumes:
+      - media:/app/media   # Wagtail uploads; the nightly backup looks for ":/app/media"
     depends_on:
       db:
         condition: service_healthy
@@ -24,3 +26,4 @@ services:
 
 volumes:
   pgdata:
+  media:

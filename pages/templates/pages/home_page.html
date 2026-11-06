@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+{% block main_class %} wide{% endblock %}
+{% block content %}
+  <h1>{{ page.title }}</h1>
+  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
+  {% include_block page.body %}
+  {% if latest_news %}
+    <h2>Latest news</h2>
+    {% for post in latest_news %}{% include "pages/_post_summary.html" %}{% endfor %}
+    <p><a href="/news/">All news</a></p>
+  {% endif %}
+{% endblock %}

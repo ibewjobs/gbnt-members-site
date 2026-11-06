@@ -1,0 +1,2 @@
+<p class="doc-link"><a href="{{ value.document.url }}">{{ value.label|default:value.document.title }}</a>
+  <span class="meta">({{ value.document.file_extension|upper }}{% if value.document.file_size %}, {{ value.document.file_size|filesizeformat }}{% endif %})</span></p>

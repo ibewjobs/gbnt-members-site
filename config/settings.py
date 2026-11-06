@@ -26,6 +26,21 @@ INSTALLED_APPS = [
     "two_factor.plugins.email",
     "axes",
     "core",
+    "pages",
+    # Wagtail (content editor at /cms/)
+    "wagtail.contrib.redirects",
+    "wagtail.embeds",
+    "wagtail.sites",
+    "wagtail.users",
+    "wagtail.snippets",
+    "wagtail.documents",
+    "wagtail.images",
+    "wagtail.search",
+    "wagtail.admin",
+    "wagtail",
+    "modelcluster",
+    "taggit",
+    "django_filters",
 ]
 
 MIDDLEWARE = [
@@ -37,8 +52,10 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django_otp.middleware.OTPMiddleware",
+    "core.middleware.EditorRequiresAuthenticator",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "wagtail.contrib.redirects.middleware.RedirectMiddleware",
     "axes.middleware.AxesMiddleware",  # must stay last
 ]
 
@@ -80,14 +97,35 @@ TIME_ZONE = "America/Los_Angeles"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
+# Uploads (Wagtail images and documents) live on the "media" Docker volume
+MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_URL = "/media/"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Wagtail ---------------------------------------------------------------
+WAGTAIL_SITE_NAME = "Gold Bar Nature Trails"
+WAGTAILADMIN_BASE_URL = os.environ.get("SITE_URL", "https://gbnt.us")
+WAGTAILSEARCH_BACKENDS = {"default": {"BACKEND": "wagtail.search.backends.database"}}
+# Private pages and documents send visitors to our sign-in page
+WAGTAIL_FRONTEND_LOGIN_URL = "/account/login/"
+# Editors reset passwords through the site's own reset page, not Wagtail's
+WAGTAIL_PASSWORD_RESET_ENABLED = False
+# Documents are always served through Django, which checks folder privacy first
+WAGTAILDOCS_SERVE_METHOD = "serve_view"
+WAGTAILDOCS_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "rtf", "txt", "csv",
+                          "jpg", "jpeg", "png", "zip"]
+WAGTAILDOCS_MAX_UPLOAD_SIZE = 25 * 1024 * 1024
+WAGTAILIMAGES_MAX_UPLOAD_SIZE = 20 * 1024 * 1024
+# No Gravatar profile pictures in the editor (they'd send each editor's email hash to gravatar.com)
+WAGTAIL_GRAVATAR_PROVIDER_URL = None
 
 # --- Email (Mailcow). Without EMAIL_HOST, emails print to the app's log instead. ---
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
@@ -118,8 +156,8 @@ AUTHENTICATION_BACKENDS = [
 
 # Two-factor: the admin requires an authenticator-app code (plus backup codes)
 LOGIN_URL = "two_factor:login"
-LOGIN_REDIRECT_URL = "members"
-LOGOUT_REDIRECT_URL = "home"
+LOGIN_REDIRECT_URL = "/members/"
+LOGOUT_REDIRECT_URL = "/"
 OTP_TOTP_ISSUER = "gbnt.us"
 # Members' new-device code, emailed to them
 OTP_EMAIL_SUBJECT = "Your gbnt.us sign-in code"

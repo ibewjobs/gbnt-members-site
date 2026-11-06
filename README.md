@@ -23,6 +23,21 @@ New models: edit core/models.py, run `python manage.py makemigrations` locally
 (or `docker compose run --rm app python manage.py makemigrations`), commit the
 migration file, rebuild. Migrations apply automatically on container start.
 
+## Content (Wagtail)
+- Editor: https://gbnt.us/cms/ (staff with the authenticator app only; a member's emailed code is refused).
+- Starter pages: Home, News (public, /news/), Members (/members/, signed-in only) with Member news
+  (/members/news/). Anything added under Members inherits its sign-in requirement; any page's privacy
+  can be changed from its "..." menu -> Privacy in the editor.
+- Documents: upload into the "Members only" folder (Documents -> collection) for sign-in-only files,
+  or the Root folder for public files. Documents are always served through the app, which checks
+  the folder's privacy. Images are always public: put anything sensitive in a document instead.
+- Approved members are added to the "Members" group, so a page can also be limited to that group
+  (or to a group you create, e.g. Board) in its Privacy setting.
+- Editors (e.g. office staff): Wagtail -> Settings -> Users -> Add user (use their email as the
+  username), add them to the Editors group, then they sign in once with their password and set up
+  the authenticator at /account/two_factor/setup/ before the editor will open.
+- Uploads live on the "media" volume (mounted at /app/media); the nightly backup copies it.
+
 ## Member accounts
 - Sign in with email address and password (staff can also use their username, e.g. gbntadmin).
 - Signup at /account/signup/: name, email, password, one or more lot numbers. The member confirms

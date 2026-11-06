@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+{% block main_class %} wide{% endblock %}
+{% block content %}
+  <h1>{% if member %}Welcome, {{ member.user.first_name }}{% else %}{{ page.title }}{% endif %}</h1>
+  {% if member %}<p class="meta">Lot{{ member.lots.count|pluralize }}: {{ member.lot_list }}</p>{% endif %}
+  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
+  {% include_block page.body %}
+  {% if sections %}
+    <ul class="sections">{% for s in sections %}<li><a href="{% pageurl s %}">{{ s.title }}</a></li>{% endfor %}</ul>
+  {% endif %}
+  {% if latest_news %}
+    <h2>Latest member news</h2>
+    {% for post in latest_news %}{% include "pages/_post_summary.html" %}{% endfor %}
+  {% endif %}
+{% endblock %}

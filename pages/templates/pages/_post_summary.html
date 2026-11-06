@@ -1,0 +1,6 @@
+{% load wagtailcore_tags %}
+<article class="post-summary">
+  <h3><a href="{% pageurl post %}">{{ post.title }}</a></h3>
+  <p class="meta">{{ post.date|date:"F j, Y" }}</p>
+  {% if post.intro %}<p>{{ post.intro }}</p>{% endif %}
+</article>

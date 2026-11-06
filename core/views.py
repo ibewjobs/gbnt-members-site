@@ -1,9 +1,7 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.db import connection
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from two_factor.plugins.registry import registry
 from two_factor.views import LoginView, SetupView
@@ -13,8 +11,19 @@ from .forms import CodeForm, EmailAuthenticationForm, SignupForm
 from .models import Member
 
 
-def home(request):
-    return render(request, "core/home.html")
+def media_image(request, path):
+    """Image files (originals and resized copies). Documents never come through here:
+    the path is normalized first, so tricks like images/../documents/... are refused."""
+    import posixpath
+
+    from django.conf import settings
+    from django.http import Http404
+    from django.views.static import serve
+
+    clean = posixpath.normpath(path).lstrip("/")
+    if not clean.startswith(("original_images/", "images/")):
+        raise Http404
+    return serve(request, clean, document_root=settings.MEDIA_ROOT)
 
 
 def healthz(request):
@@ -52,7 +61,7 @@ SESSION_KEY = "signup_member_id"
 @require_http_methods(["GET", "POST"])
 def signup(request):
     if request.user.is_authenticated:
-        return redirect("members")
+        return redirect("/members/")
     form = SignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
@@ -106,15 +115,3 @@ def signup_verify(request):
 
 def signup_done(request):
     return render(request, "core/signup_done.html")
-
-
-@login_required
-def members(request):
-    member = getattr(request.user, "member", None)
-    if not member or member.status != Member.Status.APPROVED:
-        if request.user.is_staff:
-            return redirect("two_factor:profile")
-        return redirect("home")
-    if not request.user.is_verified():
-        return redirect(f"{reverse('two_factor:login')}?next={reverse('members')}")
-    return render(request, "core/members.html", {"member": member})
