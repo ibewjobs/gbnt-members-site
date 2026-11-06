@@ -21,7 +21,9 @@ INSTALLED_APPS = [
     "django_otp",
     "django_otp.plugins.otp_static",
     "django_otp.plugins.otp_totp",
+    "django_otp.plugins.otp_email",
     "two_factor",
+    "two_factor.plugins.email",
     "axes",
     "core",
 ]
@@ -87,16 +89,42 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# --- Email (Mailcow). Without EMAIL_HOST, emails print to the app's log instead. ---
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = True
+    EMAIL_TIMEOUT = 15
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Gold Bar Nature Trails <noreply@gbnt.us>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Who gets an email when a new member confirms their address and needs approval
+MEMBER_SIGNUP_NOTIFY = [e.strip() for e in os.environ.get("MEMBER_SIGNUP_NOTIFY", "").split(",") if e.strip()]
+
+# --- Sessions: stay signed in 90 days, renewed on every visit ---
+SESSION_COOKIE_AGE = 90 * 24 * 3600
+SESSION_SAVE_EVERY_REQUEST = True
+PASSWORD_RESET_TIMEOUT = 24 * 3600
+
 # --- Login security -------------------------------------------------------
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",  # must stay first
-    "django.contrib.auth.backends.ModelBackend",
+    "core.backends.EmailBackend",  # sign in with email address (or staff username)
 ]
 
 # Two-factor: the admin requires an authenticator-app code (plus backup codes)
 LOGIN_URL = "two_factor:login"
-LOGIN_REDIRECT_URL = "two_factor:profile"
+LOGIN_REDIRECT_URL = "members"
+LOGOUT_REDIRECT_URL = "home"
 OTP_TOTP_ISSUER = "gbnt.us"
+# Members' new-device code, emailed to them
+OTP_EMAIL_SUBJECT = "Your gbnt.us sign-in code"
+OTP_EMAIL_BODY_TEMPLATE_PATH = "core/email/login_code.txt"
+OTP_EMAIL_TOKEN_VALIDITY = 600
 
 # "Don't ask again on this computer" checkbox on the code step: skips the code
 # (not the password) for 30 days in that browser. The cookie is signed and tied

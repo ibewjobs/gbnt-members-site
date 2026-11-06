@@ -1,0 +1,7 @@
+A new member account is waiting for approval.
+
+Name:  {{ member.user.get_full_name }}
+Email: {{ member.user.email }}
+Lots:  {{ member.lot_list }}
+
+Review it: https://gbnt.us/admin/core/member/?status__exact=pending

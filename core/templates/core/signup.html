@@ -1,0 +1,11 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}Create a member account{% endblock %}
+{% block content %}
+  <h1>Create a member account</h1>
+  <p>For GBNT members. We'll email you a code to confirm your address, then the office approves your account.</p>
+  <form method="post" novalidate>
+    {% include "core/_form.html" %}
+    <button type="submit" class="btn btn-primary">Create account</button>
+  </form>
+  <p class="form-links">Already have an account? <a href="{% url 'two_factor:login' %}">Sign in</a></p>
+{% endblock %}

@@ -1,0 +1,123 @@
+"""Member signup, email confirmation, approval and suspension."""
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
+from django.db import transaction
+from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django_otp.plugins.otp_email.models import EmailDevice
+
+from . import emails
+from .models import Lot, Member
+
+CODE_TTL = timedelta(minutes=15)
+CODE_MAX_ATTEMPTS = 5
+RESEND_COOLDOWN = timedelta(seconds=60)
+SIGNUPS_PER_IP_PER_HOUR = 5
+
+
+def _hash(code):
+    return salted_hmac("gbnt.signup-code", code).hexdigest()
+
+
+def signup_rate_limited(ip):
+    since = timezone.now() - timedelta(hours=1)
+    return Member.objects.filter(signup_ip=ip, created__gte=since).count() >= SIGNUPS_PER_IP_PER_HOUR
+
+
+def email_in_use(email):
+    User = get_user_model()
+    return User.objects.filter(email__iexact=email).exclude(member__status=Member.Status.UNVERIFIED).exists() \
+        or User.objects.filter(username__iexact=email).exclude(member__status=Member.Status.UNVERIFIED).exists()
+
+
+@transaction.atomic
+def create_member(data, ip):
+    """Create an inactive, unconfirmed account and email it a code. Replaces an
+    earlier unconfirmed signup for the same address, so nobody can squat an email."""
+    User = get_user_model()
+    User.objects.filter(email__iexact=data["email"], member__status=Member.Status.UNVERIFIED).delete()
+    user = User(username=data["email"], email=data["email"], first_name=data["first_name"].strip(),
+                last_name=data["last_name"].strip(), is_active=False)
+    user.set_password(data["password1"])
+    user.save()
+    member = Member.objects.create(user=user, signup_ip=ip)
+    Lot.objects.bulk_create([Lot(member=member, number=n) for n in data["lots"]])
+    send_code(member)
+    return member
+
+
+def send_code(member):
+    code = f"{secrets.randbelow(10**6):06d}"
+    member.email_code_hash = _hash(code)
+    member.email_code_sent_at = timezone.now()
+    member.email_code_attempts = 0
+    member.save(update_fields=["email_code_hash", "email_code_sent_at", "email_code_attempts"])
+    emails.send(member.user.email, "signup_code", {"code": code, "member": member},
+                "Your gbnt.us confirmation code")
+
+
+def can_resend(member):
+    return not member.email_code_sent_at or timezone.now() - member.email_code_sent_at >= RESEND_COOLDOWN
+
+
+def check_code(member, code):
+    """Returns 'ok', 'wrong', 'expired' or 'locked'."""
+    if not member.email_code_hash or not member.email_code_sent_at:
+        return "expired"
+    if member.email_code_attempts >= CODE_MAX_ATTEMPTS:
+        return "locked"
+    if timezone.now() - member.email_code_sent_at > CODE_TTL:
+        return "expired"
+    if constant_time_compare(_hash(code.strip()), member.email_code_hash):
+        member.status = Member.Status.PENDING
+        member.email_code_hash = ""
+        member.save(update_fields=["status", "email_code_hash"])
+        notify_staff_of_signup(member)
+        return "ok"
+    member.email_code_attempts += 1
+    member.save(update_fields=["email_code_attempts"])
+    return "locked" if member.email_code_attempts >= CODE_MAX_ATTEMPTS else "wrong"
+
+
+def notify_staff_of_signup(member):
+    if settings.MEMBER_SIGNUP_NOTIFY:
+        emails.send(settings.MEMBER_SIGNUP_NOTIFY, "staff_new_signup", {"member": member},
+                    f"New gbnt.us member signup: {member}")
+
+
+def notify_existing_account(email):
+    emails.send(email, "already_registered", {"email": email}, "About your gbnt.us signup")
+
+
+@transaction.atomic
+def approve(member, by=None):
+    user = member.user
+    user.is_active = True
+    user.save(update_fields=["is_active"])
+    member.status = Member.Status.APPROVED
+    member.approved_at = timezone.now()
+    member.approved_by = by
+    member.save(update_fields=["status", "approved_at", "approved_by"])
+    # New-device check for members: a code emailed to them
+    if not EmailDevice.objects.filter(user=user).exists():
+        EmailDevice.objects.create(user=user, name="default", confirmed=True)
+    emails.send(user.email, "approved", {"member": member}, "Your gbnt.us account is ready")
+
+
+def end_sessions(user):
+    for s in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
+        if str(s.get_decoded().get("_auth_user_id")) == str(user.pk):
+            s.delete()
+
+
+@transaction.atomic
+def suspend(member):
+    member.user.is_active = False
+    member.user.save(update_fields=["is_active"])
+    member.status = Member.Status.SUSPENDED
+    member.save(update_fields=["status"])
+    end_sessions(member.user)

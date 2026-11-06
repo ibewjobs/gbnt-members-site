@@ -1,0 +1,7 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}Members{% endblock %}
+{% block content %}
+  <h1>Welcome, {{ member.user.first_name }}</h1>
+  <p>Lot{{ member.lots.count|pluralize }}: {{ member.lot_list }}</p>
+  <p>Member posts and documents are coming soon.</p>
+{% endblock %}

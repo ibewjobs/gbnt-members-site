@@ -23,6 +23,22 @@ New models: edit core/models.py, run `python manage.py makemigrations` locally
 (or `docker compose run --rm app python manage.py makemigrations`), commit the
 migration file, rebuild. Migrations apply automatically on container start.
 
+## Member accounts
+- Sign in with email address and password (staff can also use their username, e.g. gbntadmin).
+- Signup at /account/signup/: name, email, password, one or more lot numbers. The member confirms
+  their email with a 6-digit code; the account then waits for approval and MEMBER_SIGNUP_NOTIFY
+  is emailed.
+- Approve or suspend in Admin -> Members (select, then the Action menu). Approving emails the member.
+  Suspending blocks sign-in and ends their sessions everywhere. "Lots also claimed by" shows other
+  accounts listing the same lot, for checking against the roster.
+- On a new computer or phone, members get an emailed code after their password; "Don't ask again"
+  remembers that device for 30 days. Everyone stays signed in for 90 days, renewed on each visit.
+- An emailed code never opens the admin: staff need the authenticator app (or a backup code).
+  To make a member staff, delete their Email device in Admin -> OTP Email, then have them set up
+  the authenticator at /account/two_factor/setup/.
+- Forgotten passwords: /account/password/reset/ (link valid 24 hours).
+- Without EMAIL_HOST in .env, emails print to `docker compose logs app` (fine for testing).
+
 ## Login security
 - Admin requires password + authenticator-app code (django-two-factor-auth). Sign in at /account/login/;
   /admin/ redirects there. Manage the app and backup codes at /account/two_factor/.

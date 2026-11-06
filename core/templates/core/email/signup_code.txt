@@ -1,0 +1,7 @@
+Hi {{ member.user.first_name }},
+
+Your gbnt.us confirmation code is: {{ code }}
+
+It's good for 15 minutes. If you didn't sign up at gbnt.us, ignore this email and no account will be created.
+
+Gold Bar Nature Trails

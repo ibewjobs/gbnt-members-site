@@ -1,0 +1,10 @@
+{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-warning">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+{% for field in form %}
+  <div class="field{% if field.name == 'website' %} hp{% endif %}">
+    {{ field.label_tag }}
+    {{ field }}
+    {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+{% endfor %}

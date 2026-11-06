@@ -1,0 +1,5 @@
+Your gbnt.us sign-in code is: {{ token }}
+
+It's good for 10 minutes. If you didn't just try to sign in, someone may know your password: change it at https://gbnt.us/account/password/reset/
+
+Gold Bar Nature Trails
