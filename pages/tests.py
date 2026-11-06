@@ -195,12 +195,31 @@ class NavigationTests(SiteTests.__base__):
         self.assertIn("Newer post", side)
         self.assertLess(side.index("Newer post"), side.index("Older post"))
 
-    def test_home_has_featured_banner_and_no_sidebar(self):
+    def test_home_featured_banner_off_by_default(self):
         self.post(self.public_news, "Spring work party", "Bring gloves.")
         r = self.client.get("/")
-        self.assertContains(r, 'class="hero"')
-        self.assertContains(r, "Spring work party")
+        self.assertNotContains(r, 'class="hero"')
+        self.assertContains(r, "Spring work party")        # still listed under Latest news
+        self.assertContains(r, "Latest news")
         self.assertEqual(self.sidebar(r.content), "")
+
+    def test_home_featured_banner_when_turned_on(self):
+        HomePage.objects.update(show_featured=True, body=[{"type": "paragraph", "value": "<p>Body text here</p>"}])
+        self.post(self.public_news, "Spring work party", "Bring gloves.")
+        html = self.client.get("/").content.decode()
+        self.assertIn('class="hero"', html)
+        self.assertIn("Spring work party", html)
+        self.assertIn('<h2 class="kicker-heading">Featured</h2>', html)
+        self.assertLess(html.index("Body text here"), html.index('class="hero"'))   # banner below the body
+
+    def test_banner_heading_editable_and_removable(self):
+        HomePage.objects.update(show_featured=True, featured_heading="This week")
+        self.post(self.public_news, "Spring work party")
+        self.assertContains(self.client.get("/"), '<h2 class="kicker-heading">This week</h2>', html=True)
+        HomePage.objects.update(featured_heading="")
+        r = self.client.get("/")
+        self.assertNotContains(r, "kicker-heading")
+        self.assertContains(r, 'class="hero"')
 
     def test_members_sidebar_lists_member_posts(self):
         self.post(self.member_news, "Board minutes posted")

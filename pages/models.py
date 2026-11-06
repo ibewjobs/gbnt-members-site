@@ -1,7 +1,7 @@
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import models
 from django.utils import timezone
-from wagtail.admin.panels import FieldPanel
+from wagtail.admin.panels import FieldPanel, MultiFieldPanel
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 from wagtail.search import index
@@ -12,8 +12,17 @@ from .blocks import TEXT_FEATURES, ContentBlocks
 class HomePage(Page):
     intro = RichTextField(blank=True, features=TEXT_FEATURES)
     body = StreamField(ContentBlocks(), blank=True)
+    show_featured = models.BooleanField(
+        "Show featured banner", default=False,
+        help_text="Show the newest public news post as a large banner below the page's content.")
+    featured_heading = models.CharField(
+        "Banner heading", max_length=80, blank=True, default="Featured",
+        help_text="Shown above the banner. Leave blank for no heading.")
 
-    content_panels = Page.content_panels + [FieldPanel("intro"), FieldPanel("body")]
+    content_panels = Page.content_panels + [
+        FieldPanel("intro"), FieldPanel("body"),
+        MultiFieldPanel([FieldPanel("show_featured"), FieldPanel("featured_heading")], heading="Featured banner"),
+    ]
     max_count = 1
     parent_page_types = ["wagtailcore.Page"]
     subpage_types = ["pages.NewsIndexPage", "pages.StandardPage", "pages.MembersPage"]
@@ -23,8 +32,10 @@ class HomePage(Page):
         # Latest public news (members-only news never shows here)
         latest = list(NewsPage.objects.live().public().descendant_of(self)
                       .order_by("-date", "-first_published_at")[:4])
-        context["featured"] = latest[0] if latest else None
-        context["latest_news"] = latest[1:]
+        if self.show_featured and latest:
+            context["featured"], context["latest_news"] = latest[0], latest[1:]
+        else:
+            context["featured"], context["latest_news"] = None, latest[:3]
         return context
 
 

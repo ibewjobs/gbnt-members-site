@@ -36,7 +36,7 @@ migration file, rebuild. Migrations apply automatically on container start.
 - Layout: the top menu lists Home's child pages that have "Show in menus" ticked (page editor ->
   Promote tab); the left sidebar lists the pages inside the current section (news lists show their
   latest posts). Menus only ever list pages the visitor is allowed to open. Drag pages in the editor's
-  page list to reorder the menus. The home page's "Featured" banner is the newest public news post;
+  page list to reorder the menus. The home page can show the newest public news post as a "Featured" banner (tick "Show featured banner" on the home page; it appears below the page content, under an editable "Banner heading");
   give a post a banner image in its Image field.
 - Documents: upload into the "Members only" folder (Documents -> collection) for sign-in-only files,
   or the Root folder for public files. Documents are always served through the app, which checks

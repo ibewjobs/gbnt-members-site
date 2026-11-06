@@ -2,8 +2,11 @@
 {% load wagtailcore_tags wagtailimages_tags %}
 {% block layout_class %}wide{% endblock %}
 {% block content %}
+  <h1>{{ page.title }}</h1>
+  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
+  {% include_block page.body %}
   {% if featured %}
-    <p class="kicker-heading">Featured</p>
+    {% if page.featured_heading %}<h2 class="kicker-heading">{{ page.featured_heading }}</h2>{% endif %}
     <a class="hero" href="{% pageurl featured %}">
       {% if featured.image %}{% image featured.image fill-1600x800 class="hero-img" alt="" %}{% endif %}
       <span class="hero-text">
@@ -12,13 +15,9 @@
         {% if featured.intro %}<span class="hero-intro">{{ featured.intro }}</span>{% endif %}
       </span>
     </a>
-  {% else %}
-    <h1>{{ page.title }}</h1>
   {% endif %}
-  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
-  {% include_block page.body %}
   {% if latest_news %}
-    <h2>More news</h2>
+    <h2>{% if featured %}More news{% else %}Latest news{% endif %}</h2>
     <div class="cards">{% for post in latest_news %}{% include "pages/_post_card.html" %}{% endfor %}</div>
     <p><a href="/news/">All news</a></p>
   {% endif %}
