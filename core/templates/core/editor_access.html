@@ -1,0 +1,17 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}Site editor{% endblock %}
+{% block content %}
+  {% if reason == "not_editor" %}
+    <h1>This area is for site editors</h1>
+    <p>Your account can read the members' area but can't edit the site. If you should be an editor, ask the site administrator.</p>
+    <p><a class="btn btn-primary" href="/members/">Go to the members' area</a></p>
+  {% else %}
+    <h1>Sign in with your authenticator</h1>
+    <p>The editor needs your authenticator app code. This time you signed in another way (for example, with a code we emailed you).</p>
+    <p>Sign out, then sign in again and enter the 6-digit code from your authenticator app when asked.</p>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'two_factor:login' %}?next=/cms/">
+      <button type="submit" class="btn btn-primary">Sign out and sign in again</button>
+    </form>
+  {% endif %}
+{% endblock %}

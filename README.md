@@ -32,7 +32,8 @@ migration file, rebuild. Migrations apply automatically on container start.
 - Editor: https://gbnt.us/cms/ (staff with the authenticator app only; a member's emailed code is refused).
 - Starter pages: Home, News (public, /news/), Members (/members/, signed-in only) with Member news
   (/members/news/). Anything added under Members inherits its sign-in requirement; any page's privacy
-  can be changed from its "..." menu -> Privacy in the editor.
+  can be changed in the editor: open the page, click the (i) Status icon at the top right ->
+  Privacy -> Change privacy.
 - Layout: the top menu lists Home's child pages that have "Show in menus" ticked (page editor ->
   Promote tab); the left sidebar lists the pages inside the current section (news lists show their
   latest posts). Menus only ever list pages the visitor is allowed to open. Drag pages in the editor's
@@ -42,14 +43,18 @@ migration file, rebuild. Migrations apply automatically on container start.
   and an optional button (link to a page or an outside address).
 - Title glow: every page has a "Green glow behind title" checkbox (on by default) just under its title.
 - Green glow behind pages: editor -> Settings -> Site appearance (off by default).
-- Documents: upload into the "Members only" folder (Documents -> collection) for sign-in-only files,
-  or the Root folder for public files. Documents are always served through the app, which checks
-  the folder's privacy. Images are always public: put anything sensitive in a document instead.
+- Members-only posts: tick "Members only" on a news post. Its title and summary stay listed publicly;
+  opening it sends visitors to sign in (where they can also join). Files in the post keep their own
+  folder's privacy, so put its documents and images in the "Members only" folder too.
+- Documents and images: upload into the "Members only" folder (collection) for sign-in-only files, or
+  Root for public ones. Both are served through the app, which checks the folder's privacy first; a
+  members-only file's direct link gets "not found" for anyone not signed in. Don't put members-only
+  images on public pages (visitors would see a broken image).
 - Approved members are added to the "Members" group, so a page can also be limited to that group
   (or to a group you create, e.g. Board) in its Privacy setting.
 - Editors (e.g. office staff): Wagtail -> Settings -> Users -> Add user (use their email as the
-  username), add them to the Editors group, then they sign in once with their password and set up
-  the authenticator at /account/two_factor/setup/ before the editor will open.
+  username) and add them to the Editors group. The first time they open /cms/ they're taken to set
+  up the authenticator, then a "Go to the editor" button takes them in.
 - Uploads live on the "media" volume (mounted at /app/media); the nightly backup copies it.
 
 ## Member accounts

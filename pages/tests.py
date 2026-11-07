@@ -154,7 +154,9 @@ class SiteTests(TestCase):
         u = self.member_login()
         u.is_staff = u.is_superuser = True
         u.save()
-        self.assertEqual(self.client.get("/cms/").status_code, 403)
+        r = self.client.get("/cms/")
+        self.assertNotEqual(r.status_code, 200)
+        self.assertEqual(r["Location"], "/account/two_factor/setup/")   # sent to set up the authenticator
 
     def test_editor_can_publish_member_post_via_cms(self):
         self.staff_login()
@@ -390,3 +392,120 @@ class HeadingOrderTests(SiteTests.__base__):
         self.member_login()
         self.assert_no_skips("/members/")
         self.assert_no_skips("/members/news/")
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class UpdateTests(SiteTests.__base__):
+    member_login = SiteTests.member_login
+    make_doc = SiteTests.make_doc
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()  # Wagtail caches resized images by ID; test databases reuse IDs between tests
+
+    def editor_password_only(self):
+        u = get_user_model().objects.create_superuser("newed@example.com", "newed@example.com", "correct-horse-9")
+        self.client.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "newed@example.com",
+                                             "auth-password": "correct-horse-9"}, **IP)
+        return u
+
+    # --- editor access ---
+    def test_new_editor_sent_to_authenticator_setup(self):
+        self.editor_password_only()
+        r = self.client.get("/cms/")
+        self.assertRedirects(r, "/account/two_factor/setup/", fetch_redirect_response=False)
+
+    def test_setup_complete_page_links_to_editor(self):
+        u = self.editor_password_only()
+        # finish setup the way the wizard does: the device is created and the session verified
+        from django_otp import login as otp_login
+        device = TOTPDevice.objects.create(user=u, name="default", confirmed=True)
+        session = self.client.session
+        session["otp_device_id"] = device.persistent_id
+        session.save()
+        r = self.client.get("/account/two_factor/setup/complete/")
+        self.assertContains(r, 'href="/cms/"')
+        self.assertContains(r, "Go to the editor")
+        self.assertContains(r, "Create backup codes")
+
+    def test_setup_complete_page_for_member_has_no_editor_link(self):
+        self.member_login()
+        r = self.client.get("/account/two_factor/setup/complete/")
+        self.assertNotContains(r, 'href="/cms/"')
+
+    def test_member_without_editor_rights_gets_friendly_page(self):
+        self.member_login()
+        r = self.client.get("/cms/")
+        self.assertEqual(r.status_code, 403)
+        self.assertContains(r, "This area is for site editors", status_code=403)
+
+    def test_editor_with_authenticator_but_emailed_code_told_to_sign_in_again(self):
+        u = self.member_login()
+        u.is_staff = u.is_superuser = True
+        u.save()
+        TOTPDevice.objects.create(user=u, name="app", confirmed=True)
+        r = self.client.get("/cms/")
+        self.assertContains(r, "Sign in with your authenticator", status_code=403)
+        r = self.client.post("/account/logout/", {"next": "/account/login/?next=/cms/"})
+        self.assertEqual(r["Location"], "/account/login/?next=/cms/")
+
+    # --- members-only posts ---
+    def test_members_only_post_listed_publicly_but_needs_sign_in(self):
+        news = NewsIndexPage.objects.get(url_path="/home/news/")
+        news.add_child(instance=NewsPage(title="Approved 2027 Budget", intro="Summary text", members_only=True))
+        for url in ["/", "/news/"]:
+            self.assertContains(self.client.get(url), "Approved 2027 Budget", msg_prefix=url)
+        r = self.client.get("/news/approved-2027-budget/")
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r["Location"], "/account/login/?next=/news/approved-2027-budget/")
+        self.member_login()
+        self.assertEqual(self.client.get("/news/approved-2027-budget/").status_code, 200)
+
+    def test_members_only_post_shows_in_sidebar(self):
+        news = NewsIndexPage.objects.get(url_path="/home/news/")
+        news.add_child(instance=NewsPage(title="Public one"))
+        news.add_child(instance=NewsPage(title="Locked one", members_only=True))
+        self.assertContains(self.client.get("/news/public-one/"), "Locked one")
+
+    # --- members-only images ---
+    def private_image(self):
+        return Image.objects.create(title="Budget scan", file=get_test_image_file(),
+                                    collection=Collection.objects.get(name="Members only"))
+
+    def test_private_image_original_and_resized_need_sign_in(self):
+        img = self.private_image()
+        rendition = img.get_rendition("max-1200x1200")
+        self.assertEqual(self.client.get(img.file.url).status_code, 404)
+        self.assertEqual(self.client.get(rendition.url).status_code, 404)
+        self.member_login()
+        r = self.client.get(img.file.url)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Cache-Control"], "private, max-age=3600")
+        self.assertEqual(self.client.get(rendition.url).status_code, 200)
+
+    def test_public_image_still_public_and_cacheable(self):
+        img = Image.objects.create(title="Trail", file=get_test_image_file())
+        r = self.client.get(img.file.url)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("Cache-Control", r)
+
+    def test_unknown_image_file_not_served(self):
+        import os
+        from django.conf import settings
+        os.makedirs(os.path.join(settings.MEDIA_ROOT, "original_images"), exist_ok=True)
+        open(os.path.join(settings.MEDIA_ROOT, "original_images", "stray.png"), "wb").write(b"x")
+        self.assertEqual(self.client.get("/media/original_images/stray.png").status_code, 404)
+
+    def test_group_only_image_hidden_from_other_members(self):
+        from django.contrib.auth.models import Group
+        from wagtail.models import CollectionViewRestriction
+        board = Group.objects.create(name="Board")
+        root = Collection.get_first_root_node()
+        col = root.add_child(name="Board only")
+        r = CollectionViewRestriction.objects.create(collection=col, restriction_type="groups")
+        r.groups.add(board)
+        img = Image.objects.create(title="Board scan", file=get_test_image_file(), collection=col)
+        u = self.member_login()
+        self.assertEqual(self.client.get(img.file.url).status_code, 404)
+        u.groups.add(board)
+        self.assertEqual(self.client.get(img.file.url).status_code, 200)

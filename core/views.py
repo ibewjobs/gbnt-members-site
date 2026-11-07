@@ -12,18 +12,37 @@ from .models import Member
 
 
 def media_image(request, path):
-    """Image files (originals and resized copies). Documents never come through here:
-    the path is normalized first, so tricks like images/../documents/... are refused."""
+    """Image files (originals and resized copies), served only to visitors allowed to see them.
+
+    An image in a private collection (e.g. "Members only") is only served to visitors who pass
+    that collection's privacy setting; anyone else gets "not found", even with the exact link.
+    Documents never come through here: the path is normalized first, so tricks like
+    images/../documents/... are refused."""
     import posixpath
 
     from django.conf import settings
     from django.http import Http404
     from django.views.static import serve
+    from wagtail.images import get_image_model
 
     clean = posixpath.normpath(path).lstrip("/")
-    if not clean.startswith(("original_images/", "images/")):
+    if clean.startswith("original_images/"):
+        image = get_image_model().objects.filter(file=clean).select_related("collection").first()
+    elif clean.startswith("images/"):
+        rendition = (get_image_model().get_rendition_model().objects.filter(file=clean)
+                     .select_related("image__collection").first())
+        image = rendition.image if rendition else None
+    else:
         raise Http404
-    return serve(request, clean, document_root=settings.MEDIA_ROOT)
+    if image is None:
+        raise Http404
+    restrictions = image.collection.get_view_restrictions()
+    if not all(r.accept_request(request) for r in restrictions):
+        raise Http404
+    response = serve(request, clean, document_root=settings.MEDIA_ROOT)
+    if restrictions:
+        response["Cache-Control"] = "private, max-age=3600"  # browsers may keep it; shared caches may not
+    return response
 
 
 def healthz(request):

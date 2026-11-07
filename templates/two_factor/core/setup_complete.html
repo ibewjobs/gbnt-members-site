@@ -1,0 +1,14 @@
+{% extends "two_factor/_base_focus.html" %}
+{# Our version of django-two-factor-auth's page: a clear way into the editor, and backup codes #}
+{% block content %}
+  <h1>{% block title %}Authenticator set up{% endblock %}</h1>
+  <p>Your authenticator app is now linked to this account. You'll enter a code from it when you sign in on a new device.</p>
+  {% if perms.wagtailadmin.access_admin %}
+    <p><a href="/cms/" class="btn btn-primary">Go to the editor</a></p>
+  {% else %}
+    <p><a href="/members/" class="btn btn-primary">Go to the members' area</a></p>
+  {% endif %}
+  <h2>Next: backup codes</h2>
+  <p>If you lose your phone, a backup code is the only way back in without the site administrator. Create them now and keep them somewhere safe, like a password manager.</p>
+  <p><a href="{% url 'two_factor:profile' %}" class="btn btn-secondary">Create backup codes</a></p>
+{% endblock %}

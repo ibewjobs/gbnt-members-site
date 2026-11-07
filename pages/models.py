@@ -78,15 +78,25 @@ class NewsIndexPage(TitleGlowMixin, Page):
 class NewsPage(TitleGlowMixin, Page):
     date = models.DateField("Post date", default=timezone.localdate)
     intro = models.CharField(max_length=300, blank=True, help_text="One or two sentences shown in the list of posts.")
+    members_only = models.BooleanField(
+        "Members only", default=False,
+        help_text="The title and summary stay listed publicly; opening the post needs a member sign-in.")
     image = models.ForeignKey("wagtailimages.Image", null=True, blank=True, on_delete=models.SET_NULL,
                               related_name="+", help_text="Optional. Shown as the banner when this is the featured post.")
     body = StreamField(ContentBlocks(), blank=True)
 
-    content_panels = Page.content_panels + [FieldPanel("title_glow"), FieldPanel("date"), FieldPanel("intro"), FieldPanel("image"),
+    content_panels = Page.content_panels + [FieldPanel("title_glow"), FieldPanel("members_only"), FieldPanel("date"), FieldPanel("intro"), FieldPanel("image"),
                                             FieldPanel("body")]
     search_fields = Page.search_fields + [index.SearchField("intro"), index.SearchField("body")]
     parent_page_types = ["pages.NewsIndexPage"]
     subpage_types = []
+
+    def serve(self, request, *args, **kwargs):
+        if self.members_only and not request.user.is_authenticated:
+            from django.conf import settings
+            from django.contrib.auth.views import redirect_to_login
+            return redirect_to_login(request.get_full_path(), settings.WAGTAIL_FRONTEND_LOGIN_URL)
+        return super().serve(request, *args, **kwargs)
 
 
 class MembersPage(TitleGlowMixin, Page):
