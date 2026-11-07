@@ -132,6 +132,8 @@ input[type=text], input[type=password], input[type=number], input[type=email], i
 /* Show/hide password button */
 .pw-wrap { position: relative; display: block; }
 .pw-wrap input { padding-right: 2.9rem; }
+/* Edge adds its own reveal eye to password fields; hide it so only ours shows */
+input[type=password]::-ms-reveal, input[type=password]::-ms-clear { display: none; }
 .pw-toggle { position: absolute; top: 50%; right: .35rem; transform: translateY(-50%); display: flex; align-items: center;
   justify-content: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 8px;
   background: transparent; color: var(--muted); cursor: pointer; }
