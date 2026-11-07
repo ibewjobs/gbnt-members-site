@@ -6,6 +6,7 @@
   <title>{% block title %}{% if page %}{{ page.seo_title|default:page.title }}{% endif %}{% endblock %} · {% site_name %}</title>
   {% if page.search_description %}<meta name="description" content="{{ page.search_description }}">{% endif %}
   <link rel="stylesheet" href="{% static 'core/site.css' %}">
+  <script src="{% static 'core/password-toggle.js' %}" defer></script>
   {% block extra_media %}{% endblock %}
 </head>
 <body{% if settings.pages.SiteAppearance.page_glow %} class="glow"{% endif %}>

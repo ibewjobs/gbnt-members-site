@@ -129,6 +129,14 @@ label { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .95re
 input[type=text], input[type=password], input[type=number], input[type=email], input[type=tel], select {
   width: 100%; padding: .65rem .8rem; font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border); border-radius: 10px; }
+/* Show/hide password button */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { padding-right: 2.9rem; }
+.pw-toggle { position: absolute; top: 50%; right: .35rem; transform: translateY(-50%); display: flex; align-items: center;
+  justify-content: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--muted); cursor: pointer; }
+.pw-toggle:hover { color: var(--text); background: var(--surface-2); }
+.pw-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .helptext, .help-block { display: block; color: var(--muted); font-size: .85rem; margin-top: .25rem; }
 .errorlist { color: var(--danger); padding-left: 1.1rem; margin: .35rem 0; }

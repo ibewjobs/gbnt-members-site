@@ -44,6 +44,10 @@ class LoginSecurityTests(TestCase):
         self.assertNotContains(r, "cdnjs.cloudflare.com")
         self.assertContains(r, "site.css")
 
+    def test_password_pages_load_show_hide_toggle(self):
+        for url in ["/account/login/", "/account/signup/"]:
+            self.assertContains(self.client.get(url), "core/password-toggle.js", msg_prefix=url)
+
     def test_admin_requires_login(self):
         r = self.client.get("/admin/", follow=True)
         self.assertEqual(r.redirect_chain[-1][0].split("?")[0], LOGIN)
