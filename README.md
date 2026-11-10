@@ -82,8 +82,9 @@ migration file, rebuild. Migrations apply automatically on container start.
 - When a member confirms their email, each lot they claimed is checked against the roster:
   surname must match (one typo allowed for 5+ letters), first name may be exact, a nickname
   (Admin -> Nickname groups), a short form (Chris/Christopher), an initial, or a spouse's name.
-  All lots matching -> approved automatically and MEMBER_SIGNUP_NOTIFY gets an "Auto-approved"
-  email with the reason. Otherwise it waits for a person, and the email says why. At most 4
+  One or more lots matching -> approved automatically with only the matched lots on the account;
+  MEMBER_SIGNUP_NOTIFY gets an "Auto-approved" email with the reason and any lots left off.
+  No lot matching -> it waits for a person (all claimed lots kept), and the email says why. At most 4
   approved accounts per lot before new ones go to manual. The member sees the same page either way.
 - Members -> "Roster check" shows the reason for each account. Action "Check selected pending
   members against the roster" re-runs the check (e.g. after adding a nickname or fixing the roster).

@@ -7,7 +7,8 @@ Rules (agreed Nov 2026):
 - First name matches a (different) name on the entry exactly, as a nickname (NicknameGroup),
   as a shortened form (Chris / Christopher), against an initial (L.), with one typo (5+ letters),
   or the entry lists no first names at all (trusts).
-- Surname only -> manual approval, with the reason. Every claimed lot must fully match.
+- Surname only -> manual approval, with the reason. At least one claimed lot must fully match;
+  lots that don't match are left off the account and listed for the office.
 - At most AUTO_APPROVE_PER_LOT approved accounts per lot before new ones go to manual.
 """
 import re
@@ -139,9 +140,14 @@ def match_name(first, last, entry, nick=None):
 
 
 def check_member(member):
-    """Run the roster check for a member's claimed lots. Returns (approve: bool, note: str)."""
+    """Run the roster check for a member's claimed lots.
+
+    Returns (approve, note, matched_lots). Approves when at least one claimed lot fully matches
+    (and isn't over the per-lot account limit). Only matched lots should stay on the account;
+    the note lists the ones that didn't match, for the office."""
     user = member.user
     nick = _nicknames()
+    rank = {"full": 2, "surname": 1, "none": 0, "not_on_roster": -1}
     results = []
     for lot in member.lots.all():
         entries = list(RosterEntry.objects.filter(lot=lot.number))
@@ -151,27 +157,33 @@ def check_member(member):
         best = None
         for e in entries:
             level, detail = match_name(user.first_name, user.last_name, e, nick)
-            r = LotResult(lot.number, level, detail, e)
-            rank = {"full": 2, "surname": 1, "none": 0}[level]
-            if best is None or rank > {"full": 2, "surname": 1, "none": 0}[best.level]:
-                best = r
+            if best is None or rank[level] > rank[best.level]:
+                best = LotResult(lot.number, level, detail, e)
         results.append(best)
 
-    lines = []
-    for r in results:
+    def line(r, extra=""):
         who = f' ("{r.entry.members}", {r.entry.membership})' if r.entry else ""
-        lines.append(f"Lot {r.lot}{who}: {r.detail}")
-    all_full = bool(results) and all(r.level == "full" for r in results)
+        return f"Lot {r.lot}{who}: {r.detail}{extra}"
 
-    if all_full:
-        for r in results:
-            taken = (Member.objects.filter(status=Member.Status.APPROVED, lots__number=r.lot)
-                     .exclude(pk=member.pk).distinct().count())
-            if taken >= AUTO_APPROVE_PER_LOT:
-                lines.append(f"Lot {r.lot} already has {taken} approved accounts, so this one needs a person to check.")
-                all_full = False
-    summary = "Matched the roster: approved automatically." if all_full else "Needs manual approval."
-    return all_full, summary + "\n" + "\n".join(lines)
+    matched, unmatched = [], []
+    for r in results:
+        if r.level != "full":
+            unmatched.append(line(r))
+            continue
+        taken = (Member.objects.filter(status=Member.Status.APPROVED, lots__number=r.lot)
+                 .exclude(pk=member.pk).distinct().count())
+        if taken >= AUTO_APPROVE_PER_LOT:
+            unmatched.append(line(r, f"; but the lot already has {taken} approved accounts, so a person should check"))
+        else:
+            matched.append(r)
+
+    if matched:
+        note = "Matched the roster: approved automatically.\n" + "\n".join(line(r) for r in matched)
+        if unmatched:
+            note += "\nNot added to the account (didn't match):\n" + "\n".join(unmatched)
+    else:
+        note = "Needs manual approval.\n" + "\n".join(unmatched)
+    return bool(matched), note, [r.lot for r in matched]
 
 
 def still_matches(member, lot):

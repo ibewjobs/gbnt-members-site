@@ -108,11 +108,24 @@ class SignupRosterTests(TestCase):
         self.assertEqual(m.status, Member.Status.PENDING)
         self.assertIn("lot isn't on the roster", m.match_note)
 
-    def test_every_lot_must_match(self):
+    def test_partial_match_approves_with_matched_lots_only(self):
+        entry("0060", "Brett Kestrel", "0060-KB")
+        entry("0066", "Rowan & Juno Tamarack", "0066-TR")
+        entry("0067", "Rowan & Juno Tamarack", "0067-TR")
+        _, m = self.signup("Juno", "Tamarack", "60, 66, 67")
+        self.assertEqual(m.status, Member.Status.APPROVED)
+        self.assertEqual(sorted(m.lots.values_list("number", flat=True)), ["0066", "0067"])
+        office = [x for x in mail.outbox if x.to == ["office@example.com"]][-1]
+        self.assertIn("Auto-approved", office.subject)
+        self.assertIn("Not added to the account (didn't match)", office.body)
+        self.assertIn('Lot 0060 ("Brett Kestrel", 0060-KB)', office.body)
+
+    def test_no_lot_matching_keeps_all_lots_for_manual_review(self):
         entry("0086", "James & Shelly Larkin")
         entry("0087", "Robert Penner")
-        _, m = self.signup("James", "Larkin", "86, 87")
+        _, m = self.signup("Tyler", "Quimby", "86, 87")
         self.assertEqual(m.status, Member.Status.PENDING)
+        self.assertEqual(sorted(m.lots.values_list("number", flat=True)), ["0086", "0087"])
         self.assertIn("Lot 0087", m.match_note)
 
     def test_multiple_lots_all_matching(self):
@@ -129,6 +142,16 @@ class SignupRosterTests(TestCase):
         _, m = self.signup("James", "Larkin", "0086")
         self.assertEqual(m.status, Member.Status.PENDING)
         self.assertIn("already has 4 approved accounts", m.match_note)
+
+    def test_cap_on_one_lot_still_approves_other_lot(self):
+        entry("0086", "James & Shelly Larkin")
+        entry("0378", "James & Shelly Larkin", "0378-LJ")
+        for i in range(4):
+            u = get_user_model().objects.create_user(f"s{i}@example.com", f"s{i}@example.com", "x")
+            Lot.objects.create(member=Member.objects.create(user=u, status=Member.Status.APPROVED), number="0086")
+        _, m = self.signup("James", "Larkin", "86, 378")
+        self.assertEqual(m.status, Member.Status.APPROVED)
+        self.assertEqual(list(m.lots.values_list("number", flat=True)), ["0378"])
 
 
 @override_settings(STORAGES=STORAGES, MEMBER_SIGNUP_NOTIFY=["office@example.com"])

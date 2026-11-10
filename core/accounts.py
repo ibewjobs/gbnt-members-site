@@ -88,10 +88,11 @@ def check_code(member, code):
 def review_against_roster(member):
     """Approve automatically if the roster matches; otherwise leave it for a person, with the reason."""
     from .roster import check_member
-    ok, note = check_member(member)
+    ok, note, matched_lots = check_member(member)
     member.match_note = note
     member.save(update_fields=["match_note"])
     if ok:
+        member.lots.exclude(number__in=matched_lots).delete()   # keep only the lots that matched
         approve(member, by=None, auto=True)
         if settings.MEMBER_SIGNUP_NOTIFY:
             emails.send(settings.MEMBER_SIGNUP_NOTIFY, "staff_auto_approved", {"member": member},
