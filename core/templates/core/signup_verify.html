@@ -2,7 +2,7 @@
 {% block title %}Confirm your email{% endblock %}
 {% block content %}
   <h1>Confirm your email</h1>
-  <p>We sent a 6-digit code to <strong>{{ email }}</strong>. It's good for 15 minutes. Check your spam folder if it doesn't arrive.</p>
+  <p>We sent a 6-digit code to <strong>{{ email }}</strong>. It's good for 15 minutes. Check your spam or junk folder if it doesn't arrive.</p>
   <form method="post">
     {% include "core/_form.html" %}
     <button type="submit" class="btn btn-primary">Confirm</button>

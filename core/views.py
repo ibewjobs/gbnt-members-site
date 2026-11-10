@@ -62,6 +62,12 @@ class EmailLoginView(LoginView):
     def get_prefix(self, request, *args, **kwargs):
         return "login_view"  # keep the package's form field names
 
+    def get_form(self, step=None, **kwargs):
+        form = super().get_form(step=step, **kwargs)
+        if "otp_token" in form.fields:
+            form.fields["otp_token"].label = "Code"
+        return form
+
 
 class AuthenticatorSetupView(SetupView):
     """The setup page only offers the authenticator app (staff). Members get email codes

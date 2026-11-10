@@ -248,7 +248,12 @@ class NavigationTests(SiteTests.__base__):
         self.assertEqual(self.sidebar(self.client.get("/account/signup/").content), "")
 
 
-@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+from core.site import lazy_from_email
+
+
+# Fixed sender for these tests, whatever DEFAULT_FROM_ADDRESS / DEFAULT_FROM_EMAIL the server's .env says
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA, DEFAULT_FROM_ADDRESS="noreply@gbnt.us",
+                   DEFAULT_FROM_EMAIL=lazy_from_email(), SITE_URL="https://gbnt.us")
 class SiteNameTests(SiteTests.__base__):
     def rename(self, name):
         from wagtail.models import Site
@@ -509,3 +514,72 @@ class UpdateTests(SiteTests.__base__):
         self.assertEqual(self.client.get(img.file.url).status_code, 404)
         u.groups.add(board)
         self.assertEqual(self.client.get(img.file.url).status_code, 200)
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class SignupMessageTests(SiteTests.__base__):
+    def messages_setting(self):
+        from wagtail.models import Site
+        from pages.models import SignupMessages
+        return SignupMessages.for_site(Site.objects.get(is_default_site=True))
+
+    def finish_signup(self):
+        self.client.post("/account/signup/", {
+            "first_name": "Pat", "last_name": "Camper", "email": "pat@example.com", "lots": "112",
+            "password1": "trail-mix-2026!", "password2": "trail-mix-2026!", "website": ""}, **IP)
+        code = re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+        return self.client.post("/account/signup/verify/", {"code": code}, follow=True)
+
+    def test_default_wording(self):
+        self.assertContains(self.client.get("/account/signup/"), "then the office approves your account")
+        r = self.finish_signup()
+        self.assertContains(r, "Thanks, your email is confirmed")
+        self.assertContains(r, "usually within a few days")
+
+    def test_wording_editable_in_settings(self):
+        m = self.messages_setting()
+        m.signup_intro = "<p>Open to <b>all lot owners</b>.</p>"
+        m.done_heading = "Almost there"
+        m.done_text = '<p>Approval takes a week. Questions? <a href="mailto:info@gbnt.us">Email us</a>.</p>'
+        m.save()
+        self.assertContains(self.client.get("/account/signup/"), "<b>all lot owners</b>", html=False)
+        r = self.finish_signup()
+        self.assertContains(r, "<h1>Almost there</h1>", html=True)
+        self.assertContains(r, 'href="mailto:info@gbnt.us"')
+        self.assertNotContains(r, "usually within a few days")
+
+    def test_settings_page_in_editor(self):
+        u = get_user_model().objects.create_superuser("gbntadmin", "steve@example.com", "correct-horse-9")
+        d = TOTPDevice.objects.create(user=u, name="default", confirmed=True)
+        self.client.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "gbntadmin",
+                                             "auth-password": "correct-horse-9"}, **IP)
+        self.client.post("/account/login/", {"login_view-current_step": "token",
+                                             "token-otp_token": str(totp(d.bin_key)).zfill(6)}, **IP)
+        r = self.client.get("/cms/settings/pages/signupmessages/", follow=True)
+        self.assertContains(r, "After-confirmation heading")
+
+    def test_spam_hints(self):
+        self.client.post("/account/signup/", {
+            "first_name": "Pat", "last_name": "Camper", "email": "pat@example.com", "lots": "112",
+            "password1": "trail-mix-2026!", "password2": "trail-mix-2026!", "website": ""}, **IP)
+        self.assertContains(self.client.get("/account/signup/verify/"), "spam or junk folder")
+        self.assertContains(self.client.get("/account/signup/sent/"), "spam or junk folder")
+        self.assertContains(self.client.get("/account/password/reset/sent/"), "spam or junk folder")
+
+    def test_sign_in_code_step_wording(self):
+        u = get_user_model().objects.create_user("pat@example.com", "pat@example.com", "trail-mix-2026!",
+                                                 first_name="Pat", is_active=False)
+        from core import accounts
+        accounts.approve(Member.objects.create(user=u, status=Member.Status.PENDING))
+        r = self.client.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "pat@example.com",
+                                                 "auth-password": "trail-mix-2026!"}, **IP)
+        self.assertContains(r, "We emailed a 6-digit code to p*1@example.com".replace("*1", "**"))
+        self.assertContains(r, "spam or junk folder")
+        self.assertContains(r, ">Code:</label>")
+
+    def test_authenticator_code_step_wording(self):
+        u = get_user_model().objects.create_superuser("gbntadmin", "steve@example.com", "correct-horse-9")
+        TOTPDevice.objects.create(user=u, name="default", confirmed=True)
+        r = self.client.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "gbntadmin",
+                                                 "auth-password": "correct-horse-9"}, **IP)
+        self.assertContains(r, "Enter the 6-digit code from your authenticator app.")

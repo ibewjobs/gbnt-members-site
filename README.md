@@ -70,6 +70,8 @@ migration file, rebuild. Migrations apply automatically on container start.
 - An emailed code never opens the admin: staff need the authenticator app (or a backup code).
   To make a member staff, delete their Email device in Admin -> OTP Email, then have them set up
   the authenticator at /account/two_factor/setup/.
+- Signup wording: editor -> Settings -> Signup messages (the signup form's intro, and the heading and
+  text shown after a member enters their emailed code). Changes show right away.
 - Forgotten passwords: /account/password/reset/ (link valid 24 hours).
 - Without EMAIL_HOST in .env, emails print to `docker compose logs app` (fine for testing).
 

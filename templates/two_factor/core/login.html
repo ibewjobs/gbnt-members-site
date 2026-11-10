@@ -1,7 +1,7 @@
 {# Copy of django-two-factor-auth's login.html with sign-up and reset links added #}
 {% extends "two_factor/_base_focus.html" %}
 {% load i18n %}
-{% load two_factor_tags %}
+{% load two_factor_tags site_tags %}
 
 {% block extra_media %}
   {{ form.media }}
@@ -13,7 +13,7 @@
   {% if wizard.steps.current == 'auth' %}
     <p>{% blocktrans %}Enter your credentials.{% endblocktrans %}</p>
   {% elif wizard.steps.current == 'token' %}
-    <p>{{ device|as_verbose_action }}</p>
+    <p>{{ device|code_prompt }}</p>
   {% elif wizard.steps.current == 'backup' %}
     <p>{% blocktrans trimmed %}Use this form for entering backup tokens for logging in.
       These tokens have been generated for you to print and keep safe. Please

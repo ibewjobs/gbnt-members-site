@@ -1,6 +1,7 @@
 {% extends "two_factor/_base.html" %}
+{% load wagtailcore_tags %}
 {% block title %}Thanks for signing up{% endblock %}
 {% block content %}
-  <h1>Thanks, your email is confirmed</h1>
-  <p>The office will check your lot numbers and approve your account. We'll email you when it's ready, usually within a few days.</p>
+  <h1>{{ settings.pages.SignupMessages.done_heading }}</h1>
+  {{ settings.pages.SignupMessages.done_text|richtext }}
 {% endblock %}
