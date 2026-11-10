@@ -1,0 +1,33 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'admin:core_rosterentry_changelist' %}">Roster</a> &rsaquo; Review</div>{% endblock %}
+{% block content %}
+<h1>Site accounts on lot{{ lots|length|pluralize }} {{ lots|join:", " }}</h1>
+{% if not affected %}
+  <p>The roster change is saved. No approved site account on {{ lots|length|pluralize:"this lot,these lots" }} is affected: everyone still matches the roster.</p>
+  <p><a class="button" href="{% url 'admin:core_rosterentry_changelist' %}">Back to the roster</a></p>
+{% else %}
+  <p>The roster change is saved. These approved site accounts no longer match the roster for the lot shown. Tick the ones to update:</p>
+  <ul>
+    <li>Members with other lots just lose this lot and keep their access.</li>
+    <li>Members losing their <strong>last</strong> lot have their account paused: signed out everywhere, back to awaiting approval, and emailed.</li>
+  </ul>
+  <form method="post">{% csrf_token %}
+    <table>
+      <thead><tr><th></th><th>Member</th><th>Email</th><th>Lot</th><th>What happens</th><th>Approved</th></tr></thead>
+      <tbody>
+      {% for a in affected %}
+        <tr>
+          <td><input type="checkbox" name="apply" value="{{ a.key }}"{% if a.preselect %} checked{% endif %}></td>
+          <td><a href="{% url 'admin:core_member_change' a.member.pk %}">{{ a.member }}</a></td>
+          <td>{{ a.member.user.email }}</td>
+          <td>{{ a.lot }}</td>
+          <td>{% if a.others %}Remove lot {{ a.lot }}; keeps {{ a.others|join:", " }}{% else %}<strong>Pause account</strong> (last lot){% endif %}</td>
+          <td>{% if a.member.auto_approved %}By roster match{% else %}By hand: may be a household member not on the roster, so not ticked{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><input type="submit" class="default" value="Apply to ticked accounts"> <a class="button" href="{% url 'admin:core_rosterentry_changelist' %}">Skip, change nothing</a></p>
+  </form>
+{% endif %}
+{% endblock %}

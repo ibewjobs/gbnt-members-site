@@ -1,0 +1,10 @@
+{% load site_tags %}{% autoescape off %}A new member account matched the roster and was approved automatically.
+
+Name:  {{ member.user.get_full_name }}
+Email: {{ member.user.email }}
+Lots:  {{ member.lot_list }}
+
+{{ member.match_note }}
+
+If this doesn't look right, suspend the account here:
+{% site_url %}/admin/core/member/{{ member.pk }}/change/{% endautoescape %}

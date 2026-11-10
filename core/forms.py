@@ -30,7 +30,7 @@ class EmailAuthenticationForm(AuthenticationForm):
 
 
 class SignupForm(forms.Form):
-    first_name = forms.CharField(max_length=150)
+    first_name = forms.CharField(max_length=150, help_text="Use the name on your GBNT membership.")
     last_name = forms.CharField(max_length=150)
     email = forms.EmailField(widget=forms.EmailInput(attrs={"autocomplete": "email"}))
     lots = forms.CharField(

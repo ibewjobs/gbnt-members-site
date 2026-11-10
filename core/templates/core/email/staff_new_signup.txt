@@ -1,7 +1,9 @@
-{% load site_tags %}A new member account is waiting for approval.
+{% load site_tags %}{% autoescape off %}A new member account is waiting for approval.
 
 Name:  {{ member.user.get_full_name }}
 Email: {{ member.user.email }}
 Lots:  {{ member.lot_list }}
 
-Review it: {% site_url %}/admin/core/member/?status__exact=pending
+{{ member.match_note }}
+
+Review it: {% site_url %}/admin/core/member/?status__exact=pending{% endautoescape %}

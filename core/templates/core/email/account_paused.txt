@@ -1,0 +1,7 @@
+{% load site_tags %}{% autoescape off %}Hi {{ member.user.first_name }},
+
+Your {% site_name %} account has been paused because lot {{ lot }} is no longer listed under your name in the GBNT membership records.
+
+If you still hold a lot at GBNT, or think this is a mistake, contact the office and they can restore your access.
+
+{% site_name %}{% endautoescape %}

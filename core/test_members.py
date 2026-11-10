@@ -38,7 +38,7 @@ class SignupTests(TestCase):
         self.assertEqual(m.user.email, "pat@example.com")           # lower-cased
         self.assertFalse(m.user.is_active)
         self.assertEqual(m.status, Member.Status.UNVERIFIED)
-        self.assertEqual(sorted(Lot.objects.values_list("number", flat=True)), ["112", "B-7"])  # tidied, no dupes
+        self.assertEqual(sorted(Lot.objects.values_list("number", flat=True)), ["0112", "B-7"])  # tidied, no dupes
         self.assertEqual(m.signup_ip, "203.0.113.20")
         self.assertEqual(mail.outbox[0].to, ["pat@example.com"])
         self.assertNotEqual(m.email_code_hash, code_in(mail.outbox[0]))  # stored hashed

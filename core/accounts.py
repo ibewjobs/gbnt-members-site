@@ -78,11 +78,27 @@ def check_code(member, code):
         member.status = Member.Status.PENDING
         member.email_code_hash = ""
         member.save(update_fields=["status", "email_code_hash"])
-        notify_staff_of_signup(member)
+        review_against_roster(member)
         return "ok"
     member.email_code_attempts += 1
     member.save(update_fields=["email_code_attempts"])
     return "locked" if member.email_code_attempts >= CODE_MAX_ATTEMPTS else "wrong"
+
+
+def review_against_roster(member):
+    """Approve automatically if the roster matches; otherwise leave it for a person, with the reason."""
+    from .roster import check_member
+    ok, note = check_member(member)
+    member.match_note = note
+    member.save(update_fields=["match_note"])
+    if ok:
+        approve(member, by=None, auto=True)
+        if settings.MEMBER_SIGNUP_NOTIFY:
+            emails.send(settings.MEMBER_SIGNUP_NOTIFY, "staff_auto_approved", {"member": member},
+                        f"Auto-approved {site_name()} member: {member}")
+    else:
+        notify_staff_of_signup(member)
+    return ok
 
 
 def notify_staff_of_signup(member):
@@ -96,14 +112,15 @@ def notify_existing_account(email):
 
 
 @transaction.atomic
-def approve(member, by=None):
+def approve(member, by=None, auto=False):
     user = member.user
     user.is_active = True
     user.save(update_fields=["is_active"])
     member.status = Member.Status.APPROVED
     member.approved_at = timezone.now()
     member.approved_by = by
-    member.save(update_fields=["status", "approved_at", "approved_by"])
+    member.auto_approved = auto
+    member.save(update_fields=["status", "approved_at", "approved_by", "auto_approved"])
     user.groups.add(Group.objects.get_or_create(name="Members")[0])  # for group-only pages later
     # New-device check for members: a code emailed to them
     if not EmailDevice.objects.filter(user=user).exists():
@@ -124,3 +141,29 @@ def suspend(member):
     member.status = Member.Status.SUSPENDED
     member.save(update_fields=["status"])
     end_sessions(member.user)
+
+
+def remove_lot(member, lot, by=None):
+    """A roster change took this lot away from the member. If it was their last lot, pause the
+    account: inactive, signed out everywhere, back to awaiting approval, and emailed."""
+    from django.utils import timezone as tz
+    remaining = member.lots.exclude(number=lot)
+    stamp = tz.localtime().strftime("%Y-%m-%d")
+    if remaining.exists():
+        member.lots.filter(number=lot).delete()
+        member.match_note = (f"{stamp}: lot {lot} removed after a roster change.\n" + member.match_note).strip()
+        member.save(update_fields=["match_note"])
+        return "lot_removed"
+    user = member.user
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+    user.groups.remove(*user.groups.filter(name="Members"))
+    member.status = Member.Status.PENDING
+    member.auto_approved = False
+    member.match_note = (f"{stamp}: account paused: lot {lot} (their last lot) changed on the roster.\n"
+                         + member.match_note).strip()
+    member.save(update_fields=["status", "auto_approved", "match_note"])
+    end_sessions(user)
+    emails.send(user.email, "account_paused", {"member": member, "lot": lot},
+                f"Your {site_name()} account is paused")
+    return "paused"

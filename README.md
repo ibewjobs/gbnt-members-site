@@ -75,6 +75,23 @@ migration file, rebuild. Migrations apply automatically on container start.
 - Forgotten passwords: /account/password/reset/ (link valid 24 hours).
 - Without EMAIL_HOST in .env, emails print to `docker compose logs app` (fine for testing).
 
+## Roster and automatic approval
+- Admin -> Roster holds the MAAS membership list (lot, membership code, names). Load or refresh it with:
+      docker compose exec -T app python manage.py import_roster - < /home/debian/gbnt_roster.csv
+  (add --replace to also delete memberships missing from the file), then delete the CSV.
+- When a member confirms their email, each lot they claimed is checked against the roster:
+  surname must match (one typo allowed for 5+ letters), first name may be exact, a nickname
+  (Admin -> Nickname groups), a short form (Chris/Christopher), an initial, or a spouse's name.
+  All lots matching -> approved automatically and MEMBER_SIGNUP_NOTIFY gets an "Auto-approved"
+  email with the reason. Otherwise it waits for a person, and the email says why. At most 4
+  approved accounts per lot before new ones go to manual. The member sees the same page either way.
+- Members -> "Roster check" shows the reason for each account. Action "Check selected pending
+  members against the roster" re-runs the check (e.g. after adding a nickname or fixing the roster).
+- Editing or deleting a roster entry opens a review of site accounts on that lot that no longer
+  match. Ticked accounts lose the lot; if it was their last lot, the account is paused (inactive,
+  signed out everywhere, back to awaiting approval, emailed). Hand-approved accounts aren't ticked
+  by default. Staff accounts are never affected.
+
 ## Login security
 - Admin requires password + authenticator-app code (django-two-factor-auth). Sign in at /account/login/;
   /admin/ redirects there. Manage the app and backup codes at /account/two_factor/.
