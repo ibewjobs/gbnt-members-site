@@ -16,7 +16,7 @@ from wagtail.models import Collection
 
 from core import accounts
 from core.models import Lot, Member
-from pages.models import HomePage, MembersPage, NewsIndexPage, NewsPage
+from pages.models import HomePage, MembersPage, NewsIndexPage, NewsPage, SignOn
 
 STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
             "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
@@ -583,3 +583,127 @@ class SignupMessageTests(SiteTests.__base__):
         r = self.client.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "gbntadmin",
                                                  "auth-password": "correct-horse-9"}, **IP)
         self.assertContains(r, "Enter the 6-digit code from your authenticator app.")
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class SignOnTests(SiteTests.__base__):
+    member_login = SiteTests.member_login
+    staff_login = SiteTests.staff_login
+
+    def make_letter(self, closes=None, show_list=True):
+        news = NewsIndexPage.objects.get(url_path="/home/news/")
+        page = news.add_child(instance=NewsPage(title="A Letter to the Board"))
+        page.body = [("paragraph", "<p>Letter text.</p>"), ("sign_on", {
+            "heading": "Add your name", "text": "<p>Sent November 23.</p>", "checkbox_label": "Add my name to this letter",
+            "closes": closes, "show_list": show_list, "list_heading": "Co-signing members"})]
+        page.save_revision().publish()
+        return page
+
+    def post(self, page, signed):
+        data = {"signed": "on"} if signed else {}
+        return self.client.post(f"/members/sign-on/{page.pk}/", data)
+
+    def test_visitors_get_sign_in_prompt_only(self):
+        page = self.make_letter()
+        u = get_user_model().objects.create_user("x@example.com", "x@example.com", "x", first_name="Hidden")
+        SignOn.objects.create(page=page, user=u)
+        r = self.client.get(page.url)
+        self.assertContains(r, "Letter text.")
+        self.assertContains(r, "sign in to add your name")
+        self.assertContains(r, f"/account/login/?next={page.url}%23sign-on")
+        self.assertNotContains(r, "Add your name")
+        self.assertNotContains(r, "Co-signing members")
+        self.assertNotContains(r, "Hidden")
+
+    def test_no_prompt_once_closed(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        page = self.make_letter(closes=timezone.now() - timedelta(hours=1))
+        self.assertNotContains(self.client.get(page.url), "sign in to add your name")
+
+    def test_member_sees_unticked_box(self):
+        page = self.make_letter()
+        self.member_login()
+        r = self.client.get(page.url)
+        self.assertContains(r, "Add my name to this letter")
+        self.assertContains(r, 'name="signed">')          # not pre-ticked
+        self.assertContains(r, "Co-signing members (0)")
+
+    def test_sign_on_and_remove(self):
+        page = self.make_letter()
+        u = self.member_login()
+        self.post(page, True)
+        r = self.client.get(page.url)
+        self.assertContains(r, 'name="signed" checked')
+        self.assertContains(r, "Co-signing members (1)")
+        self.assertContains(r, "<li>Pat</li>", html=True)
+        self.assertTrue(SignOn.objects.filter(page=page, user=u).exists())
+        self.post(page, False)
+        self.assertFalse(SignOn.objects.filter(page=page, user=u).exists())
+
+    def test_closed_list_refuses_changes(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        page = self.make_letter(closes=timezone.now() - timedelta(hours=1))
+        u = self.member_login()
+        r = self.client.get(page.url)
+        self.assertContains(r, "This list closed")
+        self.assertNotContains(r, 'name="signed"')
+        self.post(page, True)
+        self.assertFalse(SignOn.objects.filter(page=page, user=u).exists())
+
+    def test_not_signed_in_cannot_post(self):
+        page = self.make_letter()
+        self.post(page, True)
+        self.assertEqual(SignOn.objects.count(), 0)
+
+    def test_page_without_block_refused(self):
+        news = NewsIndexPage.objects.get(url_path="/home/news/")
+        plain = news.add_child(instance=NewsPage(title="Plain"))
+        self.member_login()
+        self.post(plain, True)
+        self.assertEqual(SignOn.objects.count(), 0)
+
+    def test_paused_member_dropped_from_list(self):
+        page = self.make_letter()
+        u = self.member_login()
+        self.post(page, True)
+        u.is_active = False
+        u.save()
+        from pages.models import visible_sign_ons
+        self.assertEqual(list(visible_sign_ons(page)), [])
+
+    def test_hidden_list_option(self):
+        page = self.make_letter(show_list=False)
+        self.member_login()
+        self.assertNotContains(self.client.get(page.url), "Co-signing members")
+
+    def test_admin_list_and_export(self):
+        page = self.make_letter()
+        self.member_login()
+        self.post(page, True)
+        self.client.logout()
+        self.staff_login()
+        r = self.client.get("/admin/pages/signon/")
+        self.assertContains(r, "pat@example.com")
+        s = SignOn.objects.get()
+        r = self.client.post("/admin/pages/signon/", {"action": "export_csv", "_selected_action": [s.pk]})
+        body = r.content.decode()
+        self.assertIn("A Letter to the Board,Pat", body)
+        self.assertIn(",112,pat@example.com,", body)
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class SignOnReturnTests(SiteTests.__base__):
+    def test_sign_in_link_returns_to_block(self):
+        u = get_user_model().objects.create_user("pat@example.com", "pat@example.com", "trail-mix-2026!",
+                                                 first_name="Pat", is_active=False)
+        m = Member.objects.create(user=u, status=Member.Status.PENDING)
+        accounts.approve(m)
+        nxt = "/news/a-letter/%23sign-on"
+        self.client.post(f"/account/login/?next={nxt}", {"login_view-current_step": "auth",
+                         "auth-username": "pat@example.com", "auth-password": "trail-mix-2026!"}, **IP)
+        code = re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+        r = self.client.post(f"/account/login/?next={nxt}", {"login_view-current_step": "token",
+                             "token-otp_token": code}, **IP)
+        self.assertEqual(r["Location"], "/news/a-letter/#sign-on")

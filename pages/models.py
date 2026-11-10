@@ -1,4 +1,5 @@
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
@@ -147,3 +148,34 @@ class SignupMessages(BaseSiteSetting):
 
     class Meta:
         verbose_name = "Signup messages"
+
+
+class SignOn(models.Model):
+    """A member's name on a page's sign-on list (opt-in; deleted if they remove their name)."""
+    page = models.ForeignKey("wagtailcore.Page", on_delete=models.CASCADE, related_name="sign_ons")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sign_ons")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created"]
+        constraints = [models.UniqueConstraint(fields=["page", "user"], name="one_sign_on_per_page")]
+        verbose_name = "sign-on"
+
+    def __str__(self):
+        return f"{self.user.get_full_name()} on {self.page.title}"
+
+
+def sign_on_block(page):
+    """The page's sign-on block value, or None."""
+    for field in ("body",):
+        stream = getattr(page.specific, field, None)
+        for block in stream or []:
+            if block.block_type == "sign_on":
+                return block.value
+    return None
+
+
+def visible_sign_ons(page):
+    """Names shown on the list: only accounts that are still active members (or staff)."""
+    return (SignOn.objects.filter(page=page, user__is_active=True).select_related("user")
+            .order_by("created"))

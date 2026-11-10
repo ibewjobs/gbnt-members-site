@@ -38,9 +38,27 @@ class HighlightBlock(blocks.StructBlock):
         template = "pages/blocks/highlight.html"
 
 
+class SignOnBlock(blocks.StructBlock):
+    """Members add their name to this page (e.g. co-signing a letter). Only signed-in members see it;
+    nobody is on the list until they tick the box. One list per page."""
+    heading = blocks.CharBlock(default="Add your name")
+    text = blocks.RichTextBlock(required=False, features=["bold", "italic", "link"],
+                                help_text="What members are signing on to.")
+    checkbox_label = blocks.CharBlock(default="Add my name to this letter")
+    closes = blocks.DateTimeBlock(required=False, help_text="After this, the list is closed: no new names, no removals.")
+    show_list = blocks.BooleanBlock(required=False, default=True, help_text="Show signed-on members' names on the page.")
+    list_heading = blocks.CharBlock(required=False, default="Co-signing members")
+
+    class Meta:
+        icon = "group"
+        label = "Sign-on list"
+        template = "pages/blocks/sign_on.html"
+
+
 class ContentBlocks(blocks.StreamBlock):
     heading = blocks.CharBlock(form_classname="title", icon="title", template="pages/blocks/heading.html")
     paragraph = blocks.RichTextBlock(features=TEXT_FEATURES)
     image = ImageBlock()
     document = DocumentBlock()
     highlight = HighlightBlock()
+    sign_on = SignOnBlock()

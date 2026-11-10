@@ -1,0 +1,25 @@
+{% load wagtailcore_tags %}
+{% if show %}
+<section class="sign-on" id="sign-on">
+  <h2>{{ value.heading }}</h2>
+  {% if value.text %}<div class="sign-on-text">{{ value.text }}</div>{% endif %}
+  {% if open %}
+    <form method="post" action="{% url 'sign_on' page.pk %}">
+      <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+      <label class="sign-on-check"><input type="checkbox" name="signed"{% if signed %} checked{% endif %}> {{ value.checkbox_label }}</label>
+      <button type="submit" class="btn btn-primary">Save</button>
+      {% if signed %}<p class="meta">Your name is on the list. Untick and save to remove it{% if value.closes %} before {{ value.closes|date:"F j, g:i A" }}{% endif %}.</p>
+      {% elif value.closes %}<p class="meta">Open until {{ value.closes|date:"F j, Y, g:i A" }}.</p>{% endif %}
+    </form>
+  {% else %}
+    <p class="meta">This list closed {{ value.closes|date:"F j, Y" }}.{% if signed %} Your name is on it.{% endif %}</p>
+  {% endif %}
+  {% if value.show_list %}
+    <h3>{{ value.list_heading|default:"Signed on" }} ({{ names|length }})</h3>
+    {% if names %}<ol class="sign-on-names">{% for s in names %}<li>{{ s.user.get_full_name|default:s.user.email }}</li>{% endfor %}</ol>
+    {% else %}<p class="meta">No names yet.</p>{% endif %}
+  {% endif %}
+</section>
+{% elif prompt and open %}
+<p class="sign-on-prompt" id="sign-on">Members: <a href="{% url 'two_factor:login' %}?next={{ page.url|urlencode }}%23sign-on">sign in to add your name</a>. Not on the site yet? <a href="{% url 'signup' %}">Create a member account</a>.</p>
+{% endif %}

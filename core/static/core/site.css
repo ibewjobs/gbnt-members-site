@@ -88,6 +88,17 @@ form.inline { display: inline; margin: 0; }
 .highlight-text p:last-child { margin-bottom: 0; }
 .highlight .btn { margin-top: 1.1rem; }
 
+/* Sign-on list block */
+.sign-on { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1.6rem 1.75rem; margin: 2rem 0; }
+.sign-on h2 { margin-top: 0; }
+.sign-on h3 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+.sign-on-check { display: flex; gap: .6rem; align-items: center; font-weight: 600; margin: .5rem 0 0; }
+.sign-on .btn { margin-top: 1rem; }
+.sign-on-prompt { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1rem 1.25rem; margin: 2rem 0; }
+.sign-on-names { columns: 2 14rem; padding-left: 1.4rem; margin: 0; }
+
 /* Optional site-wide glow (Settings -> Site appearance) */
 body.glow { background:
   radial-gradient(70rem 34rem at 18% -6rem, rgba(43,63,51,.85) 0%, rgba(16,36,26,.5) 45%, rgba(5,5,5,0) 75%) no-repeat,

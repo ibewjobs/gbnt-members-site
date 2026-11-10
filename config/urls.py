@@ -7,6 +7,7 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.documents import urls as wagtaildocs_urls
 
 from core import views
+from pages import sign_on
 from core.admin_site import StaffAdminSite
 
 # Admin pages require a staff account verified with the authenticator app
@@ -16,6 +17,7 @@ pw = "account/password/"
 
 urlpatterns = [
     path("healthz", views.healthz, name="healthz"),
+    path("members/sign-on/<int:page_id>/", sign_on.toggle, name="sign_on"),
 
     # Our versions of two_factor's login and setup pages (same paths, so they take precedence)
     path("account/login/", views.EmailLoginView.as_view(), name="login"),
