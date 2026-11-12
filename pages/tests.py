@@ -707,3 +707,40 @@ class SignOnReturnTests(SiteTests.__base__):
         r = self.client.post(f"/account/login/?next={nxt}", {"login_view-current_step": "token",
                              "token-otp_token": code}, **IP)
         self.assertEqual(r["Location"], "/news/a-letter/#sign-on")
+
+
+@override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)
+class ManualOrderTests(SiteTests.__base__):
+    def setUp(self):
+        import datetime
+        self.news = NewsIndexPage.objects.get(url_path="/home/news/")
+        self.a = self.news.add_child(instance=NewsPage(title="Alpha old", date=datetime.date(2026, 1, 1)))
+        self.b = self.news.add_child(instance=NewsPage(title="Bravo new", date=datetime.date(2026, 6, 1)))
+        self.c = self.news.add_child(instance=NewsPage(title="Charlie mid", date=datetime.date(2026, 3, 1)))
+
+    def order(self, html, *titles):
+        html = html.decode()
+        return [html.index(t) for t in titles]
+
+    def main(self, url):
+        html = self.client.get(url).content.decode()
+        return html[html.index("<main"):].encode()
+
+    def side(self, url):
+        html = self.client.get(url).content.decode()
+        return html[html.index('<aside class="sidebar">'):html.index("</aside>")].encode()
+
+    def test_default_newest_first(self):
+        i = self.order(self.main("/news/"), "Bravo new", "Charlie mid", "Alpha old")
+        self.assertEqual(i, sorted(i))
+        i = self.order(self.side("/news/"), "Bravo new", "Charlie mid", "Alpha old")
+        self.assertEqual(i, sorted(i))
+
+    def test_manual_follows_editor_order(self):
+        self.news.post_order = NewsIndexPage.ORDER_MANUAL
+        self.news.save_revision().publish()
+        # editor drags Charlie to the top
+        self.c.move(self.a, pos="left")
+        for get in (self.main, self.side):
+            i = self.order(get("/news/"), "Charlie mid", "Alpha old", "Bravo new")
+            self.assertEqual(i, sorted(i), get.__name__)

@@ -42,6 +42,9 @@ migration file, rebuild. Migrations apply automatically on container start.
 - Highlight block: in any page body, add "Highlight" for a green-glow panel with a heading, text
   and an optional button (link to a page or an outside address).
 - Title glow: every page has a "Green glow behind title" checkbox (on by default) just under its title.
+- Post order: each news-style section (e.g. Financials) has "Order posts": newest first by post date
+  (default), or as sorted in the editor (page list -> ... -> Sort menu order). Applies to the section's
+  list and the left sidebar.
 - Sign-on list block: add "Sign-on list" to a page body (e.g. a letter members co-sign). Only
   signed-in approved members see it (visitors get a "Members: sign in to add your name" line); nobody is on the list until they tick the box and save, and they
   can remove their name until the optional closing date. Names of active accounts are listed on the

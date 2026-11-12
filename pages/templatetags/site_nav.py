@@ -34,7 +34,7 @@ def _children(request, parent, limit=None):
     from pages.models import NewsIndexPage
     qs = parent.get_children().live().specific()
     pages = [p for p in qs if can_view(request, p)]
-    if isinstance(parent.specific, NewsIndexPage):
+    if isinstance(parent.specific, NewsIndexPage) and parent.specific.post_order == NewsIndexPage.ORDER_DATE:
         pages.sort(key=lambda p: (getattr(p, "date", None) or p.first_published_at.date(),
                                   p.first_published_at), reverse=True)
     return pages[:limit] if limit else pages

@@ -59,15 +59,27 @@ class StandardPage(TitleGlowMixin, Page):
 
 
 class NewsIndexPage(TitleGlowMixin, Page):
-    """Lists the news posts under it, newest first."""
+    """Lists the posts under it: newest first by post date, or in the editor's order."""
+    ORDER_DATE, ORDER_MANUAL = "date", "manual"
     intro = RichTextField(blank=True, features=TEXT_FEATURES)
+    post_order = models.CharField(
+        "Order posts", max_length=10, default=ORDER_DATE,
+        choices=[(ORDER_DATE, "Newest first (by post date)"),
+                 (ORDER_MANUAL, "As sorted in the editor (Pages -> ... -> Sort menu order)")],
+        help_text="Applies to this page's list of posts and to the left sidebar.")
 
-    content_panels = Page.content_panels + [FieldPanel("title_glow"), FieldPanel("intro")]
+    content_panels = Page.content_panels + [FieldPanel("title_glow"), FieldPanel("intro"), FieldPanel("post_order")]
     subpage_types = ["pages.NewsPage"]
+
+    def ordered_posts(self):
+        posts = NewsPage.objects.live().child_of(self)
+        if self.post_order == self.ORDER_MANUAL:
+            return posts.order_by("path")          # the editor's drag-and-drop order
+        return posts.order_by("-date", "-first_published_at")
 
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
-        posts = NewsPage.objects.live().child_of(self).order_by("-date", "-first_published_at")
+        posts = self.ordered_posts()
         paginator = Paginator(posts, 10)
         try:
             context["posts"] = paginator.page(request.GET.get("page", 1))
