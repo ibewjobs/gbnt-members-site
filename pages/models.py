@@ -163,10 +163,24 @@ class SignupMessages(BaseSiteSetting):
 
 
 class SignOn(models.Model):
-    """A member's name on a page's sign-on list (opt-in; deleted if they remove their name)."""
+    """A member's name on a page's sign-on list (opt-in; deleted if they remove their name).
+    If the member later deletes their account, the name stays on lists they already signed."""
     page = models.ForeignKey("wagtailcore.Page", on_delete=models.CASCADE, related_name="sign_ons")
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sign_ons")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="sign_ons")
+    name = models.CharField(max_length=300, blank=True, help_text="Name as it was when they signed on.")
     created = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def display_name(self):
+        if self.user_id:
+            return self.user.get_full_name() or self.user.email
+        return self.name or "Former member"
+
+    def save(self, *args, **kwargs):
+        if self.user_id and not self.name:
+            self.name = self.user.get_full_name() or self.user.email
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["created"]
@@ -174,7 +188,7 @@ class SignOn(models.Model):
         verbose_name = "sign-on"
 
     def __str__(self):
-        return f"{self.user.get_full_name()} on {self.page.title}"
+        return f"{self.display_name} on {self.page.title}"
 
 
 def sign_on_block(page):
@@ -188,6 +202,8 @@ def sign_on_block(page):
 
 
 def visible_sign_ons(page):
-    """Names shown on the list: only accounts that are still active members (or staff)."""
-    return (SignOn.objects.filter(page=page, user__is_active=True).select_related("user")
-            .order_by("created"))
+    """Names shown on the list: active accounts, plus members who signed and later deleted their
+    account. Suspended or paused accounts are left off."""
+    return (SignOn.objects.filter(page=page)
+            .filter(models.Q(user__is_active=True) | models.Q(user__isnull=True))
+            .select_related("user").order_by("created"))

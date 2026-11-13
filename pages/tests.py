@@ -433,10 +433,11 @@ class UpdateTests(SiteTests.__base__):
         self.assertContains(r, "Go to the editor")
         self.assertContains(r, "Create backup codes")
 
-    def test_setup_complete_page_for_member_has_no_editor_link(self):
+    def test_setup_complete_page_sends_member_to_my_account(self):
         self.member_login()
         r = self.client.get("/account/two_factor/setup/complete/")
-        self.assertNotContains(r, 'href="/cms/"')
+        self.assertRedirects(r, "/account/")
+        self.assertNotContains(self.client.get("/account/"), 'href="/cms/"')
 
     def test_member_without_editor_rights_gets_friendly_page(self):
         self.member_login()

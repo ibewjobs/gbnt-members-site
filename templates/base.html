@@ -16,6 +16,7 @@
     <nav class="top-menu" aria-label="Main">{% top_menu %}</nav>
     <div class="account">
       {% if user.is_authenticated %}
+        <a href="{% url 'my_account' %}">My account</a>
         <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">Sign out</button></form>
       {% else %}
         <a href="{% url 'two_factor:login' %}">Sign in</a>

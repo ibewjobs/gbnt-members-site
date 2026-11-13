@@ -3,8 +3,9 @@
 {% for field in form %}
   <div class="field{% if field.name == 'website' %} hp{% endif %}">
     {{ field.label_tag }}
+    {% if field.name == "lots" %}<p class="field-hint">{{ field.help_text }}</p>{% endif %}
     {{ field }}
-    {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+    {% if field.help_text and field.name != "lots" %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
     {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
   </div>
 {% endfor %}

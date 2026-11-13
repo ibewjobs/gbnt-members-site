@@ -7,6 +7,30 @@ from django.utils import timezone
 LOT_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,9}$")
 
 
+_LOT_WORDS = re.compile(r"\b(?:LOTS?|SITES?|NOS?|NUMBERS?|AND|ALSO|PLUS)\b|#")
+_LOT_SPLIT = re.compile(r"[^A-Z0-9-]+")
+
+
+def split_lots(text):
+    """Pull lot numbers out of whatever a member typed: '1099, 926', '1099 and 926', '1099AND926',
+    'Lots #1099 & #926', '1099/926', '1099-926', '1099 926'. Returns normalized lots, no repeats."""
+    t = (text or "").upper()
+    t = re.sub(r"(?<=\d)(AND|&|\+)(?=\d)", " ", t)            # 1099AND926, 1099&926
+    t = re.sub(r"(?<=\d)(AND)\b|\b(AND)(?=\d)", " ", t)       # 1099AND 926, 1099 AND926
+    t = _LOT_WORDS.sub(" ", t)
+    out = []
+    for token in _LOT_SPLIT.split(t):
+        token = token.strip("-")
+        if not token:
+            continue
+        parts = token.split("-") if re.fullmatch(r"\d+(?:-\d+)+", token) else [token]   # 1099-926 -> two lots
+        for part in parts:
+            lot = normalize_lot(part)
+            if lot and lot not in out:
+                out.append(lot)
+    return out
+
+
 def normalize_lot(value):
     """'112', '0112' and ' 112 ' are the same lot: plain numbers are padded to 4 digits like MAAS."""
     v = value.strip().upper().replace(" ", "")

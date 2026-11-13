@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm
 
-from .models import LOT_RE, Member, normalize_lot
+from .models import LOT_RE, Member, split_lots
 
 
 class EmailAuthenticationForm(AuthenticationForm):
@@ -35,7 +35,8 @@ class SignupForm(forms.Form):
     email = forms.EmailField(widget=forms.EmailInput(attrs={"autocomplete": "email"}))
     lots = forms.CharField(
         label="Lot number(s)", max_length=200,
-        help_text="Separate more than one with commas, e.g. 112, 114",
+        help_text="Have more than one lot? List them all, separated by commas: 1099, 926",
+        widget=forms.TextInput(attrs={"placeholder": "e.g. 1099, 926", "inputmode": "text"}),
     )
     password1 = forms.CharField(label="Password", strip=False,
                                 widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
@@ -49,15 +50,10 @@ class SignupForm(forms.Form):
         return self.cleaned_data["email"].strip().lower()
 
     def clean_lots(self):
-        raw = [normalize_lot(p) for p in self.cleaned_data["lots"].replace(";", ",").split(",")]
-        lots = []
-        for lot in raw:
-            if not lot:
-                continue
+        lots = split_lots(self.cleaned_data["lots"])
+        for lot in lots:
             if not LOT_RE.match(lot):
-                raise forms.ValidationError(f"“{lot}” doesn't look like a lot number. Use letters, numbers and dashes.")
-            if lot not in lots:
-                lots.append(lot)
+                raise forms.ValidationError(f"“{lot}” doesn't look like a lot number. Enter lot numbers like 1099, 926.")
         if not lots:
             raise forms.ValidationError("Enter at least one lot number.")
         if len(lots) > 10:

@@ -1,0 +1,14 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}Delete account{% endblock %}
+{% block content %}
+  <h1>Delete your account</h1>
+  <p>This removes your login, your email address and your lot numbers from the site, and signs you out everywhere. It can't be undone; to come back, you'd sign up again.</p>
+  <p>Your name stays on any letters or lists you've already signed.</p>
+  <form method="post">{% csrf_token %}
+    {% if error %}<div class="alert alert-warning">{{ error }}</div>{% endif %}
+    <div class="field"><label for="id_password">Enter your password to confirm</label>
+      <input type="password" name="password" id="id_password" autocomplete="current-password" required></div>
+    <button type="submit" class="btn btn-danger">Delete my account</button>
+    <a class="btn btn-link" href="{% url 'my_account' %}">Cancel</a>
+  </form>
+{% endblock %}

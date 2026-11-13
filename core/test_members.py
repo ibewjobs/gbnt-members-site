@@ -45,7 +45,7 @@ class SignupTests(TestCase):
 
     def test_lot_required_and_validated(self):
         self.assertFormError(self.signup(lots=" , ").context["form"], "lots", "Enter at least one lot number.")
-        self.assertTrue(self.signup(lots="12/#").context["form"].errors["lots"])
+        self.assertTrue(self.signup(lots="ABCDEFGHIJKLM").context["form"].errors["lots"])
         self.assertFalse(Member.objects.exists())
 
     def test_password_rules(self):

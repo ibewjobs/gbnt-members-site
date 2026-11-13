@@ -24,7 +24,7 @@ class SignOnAdmin(admin.ModelAdmin):
     """Members who signed on to a page. Filter by page, then export the list to send with the letter."""
     list_display = ("name", "email", "lots", "page", "created", "active")
     list_filter = (PageFilter,)
-    search_fields = ("user__first_name", "user__last_name", "user__email", "page__title")
+    search_fields = ("name", "user__first_name", "user__last_name", "user__email", "page__title")
     ordering = ("page", "created")
     actions = ["export_csv"]
 
@@ -38,22 +38,22 @@ class SignOnAdmin(admin.ModelAdmin):
     def has_change_permission(self, request, obj=None):
         return False
 
-    @admin.display(description="Name", ordering="user__last_name")
+    @admin.display(description="Name", ordering="name")
     def name(self, obj):
-        return obj.user.get_full_name()
+        return obj.display_name
 
     @admin.display(description="Email")
     def email(self, obj):
-        return obj.user.email
+        return obj.user.email if obj.user_id else "(account deleted)"
 
     @admin.display(description="Lots")
     def lots(self, obj):
-        member = getattr(obj.user, "member", None)
+        member = getattr(obj.user, "member", None) if obj.user_id else None
         return ", ".join(l.number for l in member.lots.all()) if member else ""
 
     @admin.display(description="Account active", boolean=True)
     def active(self, obj):
-        return obj.user.is_active
+        return bool(obj.user_id and obj.user.is_active)
 
     @admin.action(description="Export selected to CSV (name, lots, email, date)")
     def export_csv(self, request, queryset):
@@ -63,5 +63,5 @@ class SignOnAdmin(admin.ModelAdmin):
         w.writerow(["Page", "Name", "Lots", "Email", "Signed on", "Account active"])
         for s in queryset.order_by("page", "created"):
             w.writerow([s.page.title, self.name(s), self.lots(s), self.email(s),
-                        timezone.localtime(s.created).strftime("%Y-%m-%d %H:%M"), "yes" if s.user.is_active else "no"])
+                        timezone.localtime(s.created).strftime("%Y-%m-%d %H:%M"), "yes" if self.active(s) else "no (deleted)" if not s.user_id else "no"])
         return response

@@ -1,0 +1,8 @@
+{% load site_tags %}{% autoescape off %}A member deleted their {% site_name %} account.
+
+Name:  {{ name }}
+Email: {{ email }}
+Lots:  {{ lots }}
+When:  {{ when|date:"F j, Y, g:i A" }}
+
+Their login, email and lots are gone from the site. Their name stays on any sign-on lists they had signed.{% endautoescape %}

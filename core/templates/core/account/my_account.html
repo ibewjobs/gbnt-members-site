@@ -1,0 +1,38 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+  <h1>My account</h1>
+  <dl class="account-details">
+    <dt>Name</dt><dd>{{ user.get_full_name|default:"—" }}</dd>
+    <dt>Email</dt><dd>{{ user.email }}</dd>
+    {% if member %}
+      <dt>Lot{{ lots|length|pluralize }}</dt><dd>{% for l in lots %}{{ l.number }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+      {% if member.approved_at %}<dt>Member since</dt><dd>{{ member.approved_at|date:"F j, Y" }}</dd>{% endif %}
+    {% endif %}
+  </dl>
+  <p class="meta">To change your name, email or lots, contact the office at <a href="mailto:{{ contact }}">{{ contact }}</a>.</p>
+
+  <h2>Password</h2>
+  <p><a class="btn btn-secondary" href="{% url 'password_change' %}">Change password</a></p>
+
+  {% if staff %}
+    <h2>Sign-in security</h2>
+    <p><a class="btn btn-secondary" href="{% url 'two_factor:profile' %}">Authenticator and backup codes</a></p>
+  {% endif %}
+
+  <h2>Signed-in devices</h2>
+  <p>Lost a phone, or signed in on a shared computer? Sign out everywhere except here.{% if not staff %} Other devices will need your password and an emailed code next time.{% endif %}</p>
+  <form method="post" action="{% url 'sign_out_others' %}">{% csrf_token %}
+    <button type="submit" class="btn btn-secondary">Sign out other devices</button>
+  </form>
+
+  <h2>Lists you've signed</h2>
+  {% if sign_ons %}
+    <ul>{% for s in sign_ons %}<li><a href="{{ s.page.url }}#sign-on">{{ s.page.title }}</a> <span class="meta">{{ s.created|date:"M j, Y" }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="meta">None yet.</p>{% endif %}
+
+  {% if not staff %}
+    <h2>Delete account</h2>
+    <p><a class="btn btn-danger" href="{% url 'delete_account' %}">Delete my account</a></p>
+  {% endif %}
+{% endblock %}

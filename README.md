@@ -75,11 +75,24 @@ migration file, rebuild. Migrations apply automatically on container start.
 - On a new computer or phone, members get an emailed code after their password; "Don't ask again"
   remembers that device for 30 days. Everyone stays signed in for 90 days, renewed on each visit.
 - An emailed code never opens the admin: staff need the authenticator app (or a backup code).
-  To make a member staff, delete their Email device in Admin -> OTP Email, then have them set up
-  the authenticator at /account/two_factor/setup/.
+  To make a member staff or an editor: first tick Staff status or add them to the Editors group
+  (the two-factor pages stay closed to plain members), delete their Email device in
+  Admin -> OTP Email, then have them set up the authenticator at /account/two_factor/setup/.
 - Signup wording: editor -> Settings -> Signup messages (the signup form's intro, and the heading and
   text shown after a member enters their emailed code). Changes show right away.
 - Forgotten passwords: /account/password/reset/ (link valid 24 hours).
+- Lot numbers: members can type them almost any way ("1099, 926", "1099 and 926", "1099AND926",
+  "#1099 & #926", "1099/926"); the site splits them and pads to 4 digits (926 -> 0926). The signup
+  form shows a hint above the lots box asking for commas.
+- My account (/account/, linked in the top bar): members see their name, email, lots and approval
+  date (read-only, with "email the office to change these"), the sign-on lists they've signed,
+  and can change their password (signs out their other devices), sign out other devices (also
+  makes remembered devices ask for an emailed code again) or delete their account. Deleting needs
+  their password, ends their sessions, removes the login, member record and lots, and emails
+  MEMBER_SIGNUP_NOTIFY with their name, email and lots. Their name stays on sign-on lists they
+  already signed (shown in Admin -> Sign-ons as "(account deleted)"). Staff accounts can't
+  self-delete; remove those in the admin.
+- The office address shown on My account is CONTACT_EMAIL in .env, or DEFAULT_FROM_ADDRESS if unset.
 - Without EMAIL_HOST in .env, emails print to `docker compose logs app` (fine for testing).
 
 ## Roster and automatic approval

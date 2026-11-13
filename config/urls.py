@@ -6,7 +6,7 @@ from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.documents import urls as wagtaildocs_urls
 
-from core import views
+from core import account_views, views
 from pages import sign_on
 from core.admin_site import StaffAdminSite
 
@@ -24,6 +24,11 @@ urlpatterns = [
     path("account/two_factor/setup/", views.AuthenticatorSetupView.as_view(), name="setup"),
     path("account/logout/", auth_views.LogoutView.as_view(next_page="/"), name="logout"),
 
+    path("account/", account_views.my_account, name="my_account"),
+    path("account/password/change/", account_views.ChangePasswordView.as_view(), name="password_change"),
+    path("account/sign-out-others/", account_views.sign_out_others, name="sign_out_others"),
+    path("account/delete/", account_views.delete_account, name="delete_account"),
+    path("account/deleted/", account_views.account_deleted, name="account_deleted"),
     path("account/signup/", views.signup, name="signup"),
     path("account/signup/verify/", views.signup_verify, name="signup_verify"),
     path("account/signup/sent/", views.signup_sent, name="signup_sent"),

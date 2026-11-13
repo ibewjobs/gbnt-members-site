@@ -1,0 +1,6 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}Account deleted{% endblock %}
+{% block content %}
+  <h1>Your account has been deleted</h1>
+  <p>Thanks for being part of the site. You're welcome back any time: <a href="{% url 'signup' %}">create a new account</a>.</p>
+{% endblock %}
