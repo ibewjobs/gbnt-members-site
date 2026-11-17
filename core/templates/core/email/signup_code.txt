@@ -2,6 +2,6 @@
 
 Your {% site_name %} confirmation code is: {{ code }}
 
-It's good for 15 minutes. If you didn't sign up at {% site_url %}, ignore this email and no account will be created.
+It's good for 24 hours. If you didn't sign up at {% site_url %}, ignore this email and no account will be created.
 
 {% site_name %}{% endautoescape %}

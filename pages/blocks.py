@@ -45,6 +45,15 @@ class SignOnBlock(blocks.StructBlock):
     text = blocks.RichTextBlock(required=False, features=["bold", "italic", "link"],
                                 help_text="What members are signing on to.")
     checkbox_label = blocks.CharBlock(default="Add my name to this letter")
+    added_message = blocks.CharBlock(default="Your name has been added.", label="Message after opting in",
+                                     help_text="Shown in a green box when a member ticks the box and saves.")
+    removed_message = blocks.CharBlock(default="Your name has been removed.", label="Message after opting out",
+                                       help_text="Shown in a green box when a member unticks the box and saves.")
+    signed_note = blocks.CharBlock(required=False, default="Your name is on the list. Untick and save to remove it.",
+                                   label="Note for members who have signed",
+                                   help_text="Shown under the Save button while their name is on the list.")
+    unsigned_note = blocks.CharBlock(required=False, default="", label="Note for members who haven't signed",
+                                     help_text="Optional. Shown under the Save button until they sign.")
     closes = blocks.DateTimeBlock(required=False, help_text="After this, the list is closed: no new names, no removals.")
     show_list = blocks.BooleanBlock(required=False, default=True, help_text="Show signed-on members' names on the page.")
     list_heading = blocks.CharBlock(required=False, default="Co-signing members")

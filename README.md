@@ -49,6 +49,9 @@ migration file, rebuild. Migrations apply automatically on container start.
   signed-in approved members see it (visitors get a "Members: sign in to add your name" line); nobody is on the list until they tick the box and save, and they
   can remove their name until the optional closing date. Names of active accounts are listed on the
   page (optional). Admin -> Sign-ons: filter by page, select all, "Export selected to CSV".
+  The block's wording is editable: the message after opting in, the message after opting out
+  (both shown in a green box next to the Save button), and the notes under Save for members who
+  have and haven't signed. "Open until ..." is added automatically when there's a closing date.
 - Green glow behind pages: editor -> Settings -> Site appearance (off by default).
 - Members-only posts: tick "Members only" on a news post. Its title and summary stay listed publicly;
   opening it sends visitors to sign in (where they can also join). Files in the post keep their own
@@ -81,11 +84,18 @@ migration file, rebuild. Migrations apply automatically on container start.
 - Signup wording: editor -> Settings -> Signup messages (the signup form's intro, and the heading and
   text shown after a member enters their emailed code). Changes show right away.
 - Forgotten passwords: /account/password/reset/ (link valid 24 hours).
+- Emailed codes (confirming the email at signup, and signing in on a new device) last 24 hours.
+  A member who left the confirmation page can sign in with their email and password: the site
+  emails a fresh code (at most one a minute) and takes them back to the confirmation page.
+- Approving: always use the Approve action (or Check against roster). Setting Status to Approved
+  by hand doesn't turn on the login; the admin warns if you do. The "Login on" column and filter
+  in Admin -> Members show who can actually sign in.
+- Lot numbers are padded to 4 digits however they're entered, including in the admin (174 -> 0174).
 - Lot numbers: members can type them almost any way ("1099, 926", "1099 and 926", "1099AND926",
   "#1099 & #926", "1099/926"); the site splits them and pads to 4 digits (926 -> 0926). The signup
   form shows a hint above the lots box asking for commas.
 - My account (/account/, linked in the top bar): members see their name, email, lots and approval
-  date (read-only, with "email the office to change these"), the sign-on lists they've signed,
+  date (read-only, with "contact us to change these"), the sign-on lists they've signed,
   and can change their password (signs out their other devices), sign out other devices (also
   makes remembered devices ask for an emailed code again) or delete their account. Deleting needs
   their password, ends their sessions, removes the login, member record and lots, and emails
@@ -131,3 +141,22 @@ Recovery (run in /opt/stack/sites/gbnt):
     docker compose exec app python manage.py changepassword <user>
 
 Tests: docker compose exec app python manage.py test
+
+## Announcement emails
+- Editor (/cms/) -> Announcements. Staff only (Staff status + authenticator); editors don't see it.
+- New announcement: subject, formatted message, and optionally "Only these lots". Save draft, check
+  the preview, "Send a test" to yourself, then tick the box and "Send to N members".
+- Goes to approved members who haven't unsubscribed. Each member gets their own copy (no shared
+  To/CC list), with Reply-To = CONTACT_EMAIL (set CONTACT_EMAIL=info@gbnt.us in .env).
+- Sending is done by the `mailer` service (`docker compose logs -f mailer`), within a minute.
+  At most ANNOUNCEMENT_DAILY_LIMIT (default 250) per 24 hours, leaving room in Brevo's free 300/day
+  for sign-in codes; anything over waits and goes out automatically later.
+- The announcement's page shows each member's status: Sent (with time), Waiting, Failed (address
+  refused; "Try the failed ones again"), or Skipped (unsubscribed or no longer approved before it
+  went out). If the mail server is down, copies stay Waiting and are retried. Bounces that come
+  back later arrive in the sending mailbox, not on this page.
+- Sent announcements can't be edited; "Copy to a new draft" to send a corrected version.
+- Opting out: every email has an Unsubscribe link (asks to confirm, can be undone) and the
+  List-Unsubscribe headers that give Gmail/Outlook their own Unsubscribe button. Members can also
+  untick "Email me announcements" on My account. Admin -> Members shows and filters by it.
+  Sign-in codes, password resets and approval emails are always sent.

@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.core import mail
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from django_otp.plugins.otp_email.models import EmailDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
@@ -73,11 +73,47 @@ class SignupTests(TestCase):
         self.client.post("/account/signup/verify/", {"code": code_in(mail.outbox[-1])})
         self.assertEqual(Member.objects.get().status, Member.Status.PENDING)
 
-    def test_code_expires(self):
+    def test_code_lasts_24_hours(self):
         self.signup()
-        Member.objects.update(email_code_sent_at=timezone.now() - timedelta(minutes=16))
+        self.assertIn("good for 24 hours", mail.outbox[0].body)
+        Member.objects.update(email_code_sent_at=timezone.now() - timedelta(hours=25))
         r = self.client.post("/account/signup/verify/", {"code": code_in(mail.outbox[0])})
         self.assertContains(r, "expired")
+        Member.objects.update(email_code_sent_at=timezone.now() - timedelta(hours=23))
+        self.client.post("/account/signup/verify/", {"code": code_in(mail.outbox[0])})
+        self.assertEqual(Member.objects.get().status, Member.Status.PENDING)
+
+    def test_signing_in_unconfirmed_sends_new_code_and_returns_to_code_page(self):
+        self.signup()
+        old_code = code_in(mail.outbox[0])
+        other = Client()                                   # e.g. their phone, later on
+        Member.objects.update(email_code_sent_at=timezone.now() - timedelta(hours=30))
+        r = other.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "pat@example.com",
+                                           "auth-password": SIGNUP["password1"]}, **IP)
+        self.assertRedirects(r, "/account/signup/verify/", fetch_redirect_response=False)
+        self.assertEqual(len(mail.outbox), 2)
+        r = other.get("/account/signup/verify/")
+        self.assertContains(r, "emailed you a new code")
+        self.assertContains(r, "pat@example.com")
+        self.assertEqual(other.post("/account/signup/verify/", {"code": old_code}).status_code, 200)  # old one is dead
+        other.post("/account/signup/verify/", {"code": code_in(mail.outbox[1])})
+        self.assertEqual(Member.objects.get().status, Member.Status.PENDING)
+
+    def test_signing_in_unconfirmed_right_after_signup_does_not_spam(self):
+        self.signup()
+        r = Client().post("/account/login/", {"login_view-current_step": "auth", "auth-username": "pat@example.com",
+                                              "auth-password": SIGNUP["password1"]}, **IP, follow=True)
+        self.assertContains(r, "emailed you a code a moment ago")
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_unconfirmed_with_wrong_password_learns_nothing(self):
+        self.signup()
+        Member.objects.update(email_code_sent_at=timezone.now() - timedelta(hours=1))
+        r = Client().post("/account/login/", {"login_view-current_step": "auth", "auth-username": "pat@example.com",
+                                              "auth-password": "wrong-password-1"}, **IP)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "confirm")
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_existing_email_gets_same_screen_and_a_notice(self):
         get_user_model().objects.create_user("pat@example.com", "pat@example.com", "x-x-x-x-x-9")
@@ -181,7 +217,7 @@ class MemberSignInTests(TestCase):
         accounts.suspend(self.member)
         self.assertNotEqual(self.client.get("/members/").status_code, 200)
         r = self.password_step()
-        self.assertContains(r, "Contact the office")
+        self.assertContains(r, "Contact us")
 
     def test_member_cannot_reach_admin_even_if_staff(self):
         accounts.approve(self.member)

@@ -10,7 +10,16 @@
       {% if member.approved_at %}<dt>Member since</dt><dd>{{ member.approved_at|date:"F j, Y" }}</dd>{% endif %}
     {% endif %}
   </dl>
-  <p class="meta">To change your name, email or lots, contact the office at <a href="mailto:{{ contact }}">{{ contact }}</a>.</p>
+  <p class="meta">To change your name, email or lots, contact us at <a href="mailto:{{ contact }}">{{ contact }}</a>.</p>
+
+  {% if member %}
+    <h2>Announcement emails</h2>
+    <form method="post" action="{% url 'announcements_setting' %}" class="announcements-setting">{% csrf_token %}
+      <label class="sign-on-check"><input type="checkbox" name="announcements"{% if not member.announcements_opt_out %} checked{% endif %}> Email me announcements</label>
+      <button type="submit" class="btn btn-secondary">Save</button>
+      <p class="meta">Sign-in codes and password resets are always sent.</p>
+    </form>
+  {% endif %}
 
   <h2>Password</h2>
   <p><a class="btn btn-secondary" href="{% url 'password_change' %}">Change password</a></p>

@@ -144,3 +144,80 @@ class SignupLotFieldTests(TestCase):
             "first_name": "Pat", "last_name": "Camper", "email": "pat@example.com", "lots": "1099AND926",
             "password1": "trail-mix-2026!", "password2": "trail-mix-2026!", "website": ""}, **IP)
         self.assertEqual(sorted(Lot.objects.values_list("number", flat=True)), ["0926", "1099"])
+
+
+@override_settings(STORAGES=STORAGES)
+class AdminMemberTests(TestCase):
+    def setUp(self):
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+        from django_otp.oath import totp
+        self.admin = get_user_model().objects.create_superuser("gbntadmin", "s@example.com", "correct-horse-9")
+        d = TOTPDevice.objects.create(user=self.admin, name="default", confirmed=True)
+        self.client.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "gbntadmin",
+                                             "auth-password": "correct-horse-9"}, **IP)
+        self.client.post("/account/login/", {"login_view-current_step": "token",
+                                             "token-otp_token": str(totp(d.bin_key)).zfill(6)}, **IP)
+        self.user = get_user_model().objects.create_user("pat@example.com", "pat@example.com", "x-trail-2026!",
+                                                         first_name="Pat", last_name="Camper", is_active=False)
+        self.member = Member.objects.create(user=self.user, status=Member.Status.PENDING)
+        Lot.objects.create(member=self.member, number="174")
+
+    def form(self, status, lots=("0174",)):
+        data = {"status": status, "phone": "", "lots-TOTAL_FORMS": str(len(lots)), "lots-INITIAL_FORMS": "1",
+                "lots-MIN_NUM_FORMS": "0", "lots-MAX_NUM_FORMS": "1000"}
+        lot = Lot.objects.get(member=self.member)
+        for i, n in enumerate(lots):
+            data[f"lots-{i}-number"] = n
+            data[f"lots-{i}-member"] = str(self.member.pk)
+            if i == 0:
+                data[f"lots-{i}-id"] = str(lot.pk)
+        return data
+
+    def test_lots_padded_however_entered(self):
+        self.assertEqual(Lot.objects.get().number, "0174")
+        self.client.post(f"/admin/core/member/{self.member.pk}/change/", self.form("pending", ["175"]))
+        self.assertEqual(list(Lot.objects.values_list("number", flat=True)), ["0175"])
+
+    def test_manual_approved_status_warns(self):
+        r = self.client.post(f"/admin/core/member/{self.member.pk}/change/", self.form("approved"), follow=True)
+        self.assertContains(r, "marked Approved, but their login isn")
+        self.assertContains(r, "use the Approve action")
+        self.assertContains(r, "Login on")
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.status, Member.Status.APPROVED)      # still saved, as asked
+        self.assertFalse(self.member.user.is_active)
+
+    def test_approve_action_gives_no_warning(self):
+        r = self.client.post("/admin/core/member/", {"action": "approve_members", "_selected_action": [self.member.pk]},
+                             follow=True)
+        self.assertContains(r, "Approved 1.")
+        self.assertNotContains(r, "login isn")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_active)
+
+    def test_paused_email_says_us(self):
+        accounts.approve(self.member)
+        mail.outbox.clear()
+        accounts.remove_lot(self.member, "0174")
+        self.assertIn("contact us and we can restore your access", mail.outbox[-1].body)
+
+
+@override_settings(STORAGES=STORAGES)
+class SignInCodeTests(TestCase):
+    def test_sign_in_code_lasts_24_hours(self):
+        from datetime import timedelta
+        from unittest import mock
+        from django.utils import timezone
+        user = get_user_model().objects.create_user("pat@example.com", "pat@example.com", "trail-mix-2026!",
+                                                    first_name="Pat", last_name="Camper", is_active=False)
+        m = Member.objects.create(user=user, status=Member.Status.PENDING)
+        Lot.objects.create(member=m, number="1099")
+        accounts.approve(m)
+        self.client.post("/account/login/", {"login_view-current_step": "auth", "auth-username": "pat@example.com",
+                                             "auth-password": "trail-mix-2026!"}, **IP)
+        self.assertIn("good for 24 hours", mail.outbox[-1].body)
+        code = re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+        later = timezone.now() + timedelta(hours=23)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            self.client.post("/account/login/", {"login_view-current_step": "token", "token-otp_token": code}, **IP)
+        self.assertEqual(self.client.get("/account/").status_code, 200)

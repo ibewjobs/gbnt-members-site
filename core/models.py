@@ -49,6 +49,10 @@ class Member(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="member")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.UNVERIFIED)
     phone = models.CharField(max_length=20, blank=True, help_text="For text sign-in codes (not used yet).")
+    announcements_opt_out = models.BooleanField(
+        "No announcement emails", default=False,
+        help_text="Set when the member unsubscribes. Sign-in codes and password resets still go out.")
+    announcements_opt_out_at = models.DateTimeField("Unsubscribed", null=True, blank=True)
     signup_ip = models.GenericIPAddressField(null=True, blank=True)
     created = models.DateTimeField(default=timezone.now)
     approved_at = models.DateTimeField(null=True, blank=True)
@@ -86,6 +90,10 @@ class Lot(models.Model):
 
     def __str__(self):
         return self.number
+
+    def save(self, *args, **kwargs):
+        self.number = normalize_lot(self.number)   # 174 -> 0174, however it was entered
+        super().save(*args, **kwargs)
 
 
 class RosterEntry(models.Model):

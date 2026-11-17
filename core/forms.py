@@ -21,11 +21,13 @@ class EmailAuthenticationForm(AuthenticationForm):
             return
         member = getattr(user, "member", None)
         if member and member.status == Member.Status.UNVERIFIED:
-            msg = "Please confirm your email address first: use the code we emailed you when you signed up."
+            # Right password, email not confirmed yet: the login view sends them to the code page
+            self.unconfirmed_member = member
+            msg = "Please confirm your email address first."
         elif member and member.status == Member.Status.PENDING:
             msg = "Your account is waiting for approval. We'll email you when it's ready."
         else:
-            msg = "This account isn't active. Contact the office if you think this is a mistake."
+            msg = "This account isn't active. Contact us if you think this is a mistake."
         raise forms.ValidationError(msg, code="inactive")
 
 
@@ -57,7 +59,7 @@ class SignupForm(forms.Form):
         if not lots:
             raise forms.ValidationError("Enter at least one lot number.")
         if len(lots) > 10:
-            raise forms.ValidationError("That's more lots than one account can list. Contact the office.")
+            raise forms.ValidationError("That's more lots than one account can list. Contact us.")
         return lots
 
     def clean(self):

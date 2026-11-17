@@ -1,0 +1,5 @@
+{% extends "wagtailadmin/generic/form.html" %}
+{% block before_form %}
+  <p><a href="{% if object %}{% url 'announcements_admin:detail' object.pk %}{% else %}{% url 'announcements_admin:index' %}{% endif %}">← Back</a></p>
+  <p class="help-block help-info">Save the draft first. Nothing is sent until you press Send on the next page.</p>
+{% endblock %}

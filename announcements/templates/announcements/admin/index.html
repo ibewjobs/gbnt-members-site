@@ -1,0 +1,23 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load wagtailadmin_tags %}
+{% block titletag %}Announcements{% endblock %}
+{% block main_content %}
+  <p><a class="button bicolor button--icon" href="{% url 'announcements_admin:new' %}">{% icon name="plus" wrapped=1 %}New announcement</a></p>
+  <p class="help-block help-info">Emails go to approved members who haven't unsubscribed. Sent in the last 24 hours: {{ sent_24h }} of {{ limit }} allowed (the rest wait for the next day).</p>
+  {% if items %}
+  <table class="listing">
+    <thead><tr><th>Subject</th><th>Status</th><th>Sent</th><th>Written by</th><th>Date</th></tr></thead>
+    <tbody>
+    {% for a in items %}
+      <tr>
+        <td class="title"><div class="title-wrapper"><a href="{% url 'announcements_admin:detail' a.pk %}">{{ a.subject }}</a></div></td>
+        <td>{{ a.get_status_display }}</td>
+        <td>{% if a.c.total %}{{ a.c.sent }} of {{ a.c.total }}{% if a.c.failed %}, {{ a.c.failed }} failed{% endif %}{% else %}—{% endif %}</td>
+        <td>{{ a.created_by.get_full_name|default:a.created_by.username|default:"—" }}</td>
+        <td>{% if a.send_started %}{{ a.send_started|date:"M j, Y g:i A" }}{% else %}{{ a.updated|date:"M j, Y g:i A" }} (draft){% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No announcements yet.</p>{% endif %}
+{% endblock %}

@@ -6,6 +6,7 @@ from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.documents import urls as wagtaildocs_urls
 
+from announcements import views as announcement_views
 from core import account_views, views
 from pages import sign_on
 from core.admin_site import StaffAdminSite
@@ -29,6 +30,8 @@ urlpatterns = [
     path("account/sign-out-others/", account_views.sign_out_others, name="sign_out_others"),
     path("account/delete/", account_views.delete_account, name="delete_account"),
     path("account/deleted/", account_views.account_deleted, name="account_deleted"),
+    path("account/announcements/", announcement_views.account_setting, name="announcements_setting"),
+    path("announcements/unsubscribe/<str:token>/", announcement_views.unsubscribe, name="announcements_unsubscribe"),
     path("account/signup/", views.signup, name="signup"),
     path("account/signup/verify/", views.signup_verify, name="signup_verify"),
     path("account/signup/sent/", views.signup_sent, name="signup_sent"),

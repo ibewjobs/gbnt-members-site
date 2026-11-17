@@ -1,0 +1,59 @@
+{% extends "wagtailadmin/generic/base.html" %}
+{% load wagtailadmin_tags %}
+{% block titletag %}{{ a.subject }}{% endblock %}
+{% block main_content %}
+  <p><a href="{% url 'announcements_admin:index' %}">← All announcements</a></p>
+  <p>
+    <strong>Status:</strong> {{ a.get_status_display }}
+    {% if a.created_by %} · written by {{ a.created_by.get_full_name|default:a.created_by.username }}{% endif %}
+    {% if a.sent_by %} · sent by {{ a.sent_by.get_full_name|default:a.sent_by.username }} {{ a.send_started|date:"M j, Y g:i A" }}{% endif %}
+    {% if a.lots %} · only lots {{ a.lots }}{% endif %}
+  </p>
+
+  {% if draft %}
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin:1rem 0 1.5rem">
+      <a class="button button-secondary" href="{% url 'announcements_admin:edit' a.pk %}">Edit</a>
+      <form method="post" action="{% url 'announcements_admin:test' a.pk %}">{% csrf_token %}
+        <button type="submit" class="button button-secondary">Send a test to {{ request.user.email }}</button></form>
+      <form method="post" action="{% url 'announcements_admin:delete' a.pk %}">{% csrf_token %}
+        <button type="submit" class="button button-secondary no">Delete draft</button></form>
+    </div>
+
+    <h2>Send</h2>
+    {% if audience %}
+      <form method="post" action="{% url 'announcements_admin:send' a.pk %}" style="margin-bottom:1rem">{% csrf_token %}
+        <input type="hidden" name="count" value="{{ audience|length }}">
+        <p><label><input type="checkbox" name="confirm"> It's ready: send it to {{ audience|length }} member{{ audience|length|pluralize }}.</label></p>
+        <button type="submit" class="button">Send to {{ audience|length }} member{{ audience|length|pluralize }}</button>
+      </form>
+    {% else %}<p>No members match{% if a.lots %} those lots{% endif %}, so there's no one to send to.</p>{% endif %}
+    {% if opted_out %}<p class="help-block help-info">{{ opted_out }} member{{ opted_out|pluralize }} unsubscribed and won't get it.</p>{% endif %}
+    {% if audience|length|add:sent_24h > limit %}<p class="help-block help-warning">That's more than today's allowance ({{ sent_24h }} of {{ limit }} used in the last 24 hours). The rest wait and go out automatically as the allowance frees up.</p>{% endif %}
+    <details style="margin:.5rem 0 1.5rem"><summary>Who gets it ({{ audience|length }})</summary>
+      <ul>{% for u in audience %}<li>{{ u.get_full_name|default:u.email }} — {{ u.email }}</li>{% endfor %}</ul>
+    </details>
+  {% else %}
+    <p>
+      Sent {{ c.sent }} of {{ c.total }}{% if c.waiting %} · {{ c.waiting }} waiting{% endif %}{% if c.failed %} · {{ c.failed }} failed{% endif %}{% if c.skipped %} · {{ c.skipped }} skipped{% endif %}
+      {% if a.send_finished %} · finished {{ a.send_finished|date:"M j, Y g:i A" }}{% endif %}
+    </p>
+    {% if c.waiting %}<p class="help-block help-info">Copies go out within a minute{% if sent_24h >= limit %}; today's allowance is used up, so the rest go out as it frees up{% endif %}. Reload to see progress.</p>{% endif %}
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin:1rem 0 1.5rem">
+      {% if c.failed %}<form method="post" action="{% url 'announcements_admin:retry' a.pk %}">{% csrf_token %}
+        <button type="submit" class="button button-secondary">Try the failed ones again</button></form>{% endif %}
+      <form method="post" action="{% url 'announcements_admin:copy' a.pk %}">{% csrf_token %}
+        <button type="submit" class="button button-secondary">Copy to a new draft</button></form>
+    </div>
+    <table class="listing">
+      <thead><tr><th>Member</th><th>Email</th><th>Status</th><th>Sent</th><th>Note</th></tr></thead>
+      <tbody>{% for r in recipients %}
+        <tr><td>{{ r.name|default:"—" }}</td><td>{{ r.email }}</td><td>{{ r.get_status_display }}</td>
+            <td>{{ r.sent_at|date:"M j, g:i A"|default:"" }}</td><td>{{ r.note }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  {% endif %}
+
+  <h2 style="margin-top:2rem">Preview</h2>
+  <p class="help-block help-info">How it looks in a member's inbox (subject: “{{ a.subject }}”). Replies go to {{ reply_to }}.</p>
+  <iframe title="Email preview" srcdoc="{{ preview|force_escape }}" style="width:100%;max-width:680px;height:640px;border:1px solid #ccc;border-radius:6px;background:#fff"></iframe>
+{% endblock %}

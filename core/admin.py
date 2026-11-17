@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin, messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
@@ -5,23 +6,36 @@ from django.urls import path, reverse
 from django.utils.html import format_html_join
 
 from . import accounts
-from .models import Lot, Member, NicknameGroup, RosterEntry
+from .models import LOT_RE, Lot, Member, NicknameGroup, RosterEntry, normalize_lot
 from .roster import still_matches
+
+
+class LotForm(forms.ModelForm):
+    class Meta:
+        model = Lot
+        fields = ["number"]
+
+    def clean_number(self):
+        lot = normalize_lot(self.cleaned_data["number"])     # pad before the duplicate check
+        if not LOT_RE.match(lot):
+            raise forms.ValidationError(f"“{lot}” doesn't look like a lot number.")
+        return lot
 
 
 class LotInline(admin.TabularInline):
     model = Lot
+    form = LotForm
     extra = 0
 
 
 @admin.register(Member)
 class MemberAdmin(admin.ModelAdmin):
-    list_display = ("name", "email", "lots", "status", "auto_approved", "created", "signup_ip")
-    list_filter = ("status", "auto_approved")
+    list_display = ("name", "email", "lots", "status", "login_on", "auto_approved", "created", "signup_ip")
+    list_filter = ("status", "user__is_active", "auto_approved", "announcements_opt_out")
     search_fields = ("user__first_name", "user__last_name", "user__email", "lots__number", "phone")
-    readonly_fields = ("user", "signup_ip", "created", "approved_at", "approved_by", "auto_approved",
+    readonly_fields = ("user", "announcements_opt_out_at", "signup_ip", "created", "approved_at", "approved_by", "auto_approved",
                        "match_note", "roster_for_lots", "shared_lots")
-    fields = ("user", "status", "phone", "signup_ip", "created", "approved_at", "approved_by", "auto_approved",
+    fields = ("user", "status", "announcements_opt_out", "announcements_opt_out_at", "phone", "signup_ip", "created", "approved_at", "approved_by", "auto_approved",
               "match_note", "roster_for_lots", "shared_lots")
     inlines = [LotInline]
     actions = ["approve_members", "suspend_members", "check_against_roster"]
@@ -36,6 +50,19 @@ class MemberAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("user").prefetch_related("lots")
+
+    @admin.display(description="Login on", boolean=True, ordering="user__is_active")
+    def login_on(self, obj):
+        return obj.user.is_active
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if "status" in form.changed_data and obj.status == Member.Status.APPROVED and not obj.user.is_active:
+            messages.warning(request, (
+                f"{obj.user.get_full_name() or obj.user.email} is marked Approved, but their login isn't turned on, "
+                "so they can't sign in or get announcements. To approve a new member, set Status back to "
+                "Awaiting approval, save, then select them in the list and use the Approve action. That turns on "
+                "their login, sets up their sign-in codes and emails them."))
 
     @admin.display(description="Name", ordering="user__last_name")
     def name(self, obj):

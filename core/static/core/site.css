@@ -100,6 +100,12 @@ form.inline { display: inline; margin: 0; }
 .sign-on h3 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
 .sign-on-check { display: flex; gap: .6rem; align-items: center; font-weight: 600; margin: .5rem 0 0; }
 .sign-on .btn { margin-top: 1rem; }
+.sign-on .btn + .sign-on-done, .sign-on .btn + .sign-on-note { margin-top: 1.25rem; }
+.sign-on-done { margin-bottom: .75rem; }
+.sign-on-note { margin: .5rem 0 0; }
+.announcements-setting .btn { margin-top: .75rem; }
+.announcements-setting .meta { margin: .75rem 0 0; }
+.sign-on-note.meta { font-size: .9rem; }
 .sign-on-prompt { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 1rem 1.25rem; margin: 2rem 0; }
 .sign-on-names { columns: 2 14rem; padding-left: 1.4rem; margin: 0; }

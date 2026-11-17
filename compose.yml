@@ -10,6 +10,17 @@ services:
       db:
         condition: service_healthy
 
+  # Sends announcement emails in the background (same code as app; no web port, no uploads)
+  mailer:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    entrypoint: []
+    command: ["python", "manage.py", "send_announcements", "--loop"]
+    depends_on:
+      app:
+        condition: service_started
+
   db:
     image: postgres:17
     restart: unless-stopped

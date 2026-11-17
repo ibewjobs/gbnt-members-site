@@ -15,7 +15,7 @@ from . import emails
 from .site import site_name
 from .models import Lot, Member
 
-CODE_TTL = timedelta(minutes=15)
+CODE_TTL = timedelta(hours=24)
 CODE_MAX_ATTEMPTS = 5
 RESEND_COOLDOWN = timedelta(seconds=60)
 SIGNUPS_PER_IP_PER_HOUR = 5

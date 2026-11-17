@@ -532,7 +532,7 @@ class SignupMessageTests(SiteTests.__base__):
         return self.client.post("/account/signup/verify/", {"code": code}, follow=True)
 
     def test_default_wording(self):
-        self.assertContains(self.client.get("/account/signup/"), "then the office approves your account")
+        self.assertContains(self.client.get("/account/signup/"), "then we approve your account")
         r = self.finish_signup()
         self.assertContains(r, "Thanks, your email is confirmed")
         self.assertContains(r, "usually within a few days")
@@ -642,6 +642,39 @@ class SignOnTests(SiteTests.__base__):
         self.post(page, False)
         self.assertFalse(SignOn.objects.filter(page=page, user=u).exists())
 
+    def test_confirmation_shows_in_block_once(self):
+        page = self.make_letter()
+        self.member_login()
+        self.post(page, True)
+        r = self.client.get(page.url)
+        self.assertContains(r, '<div class="alert alert-success sign-on-done" role="status">Your name has been added.</div>', html=True)
+        self.assertContains(r, "Your name has been added.", count=1)       # not repeated at the page top
+        self.assertContains(r, "Your name is on the list. Untick and save to remove it.")
+        self.assertNotContains(self.client.get(page.url), "Your name has been added.")
+        self.post(page, False)
+        r = self.client.get(page.url)
+        self.assertContains(r, "Your name has been removed.", count=1)
+        self.assertNotContains(r, "Your name is on the list.")
+
+    def test_editors_can_change_the_messages(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        page = self.make_letter(closes=timezone.now() + timedelta(days=3))
+        page.body[1].value.update({"added_message": "Thanks for co-signing!", "removed_message": "You are off the letter.",
+                                   "signed_note": "You are a co-signer.", "unsigned_note": "Tick the box to co-sign."})
+        page.save_revision().publish()
+        self.member_login()
+        r = self.client.get(page.url)
+        self.assertContains(r, "Tick the box to co-sign.")
+        self.assertContains(r, "Open until")
+        self.post(page, True)
+        r = self.client.get(page.url)
+        self.assertContains(r, "Thanks for co-signing!")
+        self.assertContains(r, "You are a co-signer.")
+        self.assertNotContains(r, "Tick the box to co-sign.")
+        self.post(page, False)
+        self.assertContains(self.client.get(page.url), "You are off the letter.")
+
     def test_closed_list_refuses_changes(self):
         from datetime import timedelta
         from django.utils import timezone
@@ -691,7 +724,7 @@ class SignOnTests(SiteTests.__base__):
         r = self.client.post("/admin/pages/signon/", {"action": "export_csv", "_selected_action": [s.pk]})
         body = r.content.decode()
         self.assertIn("A Letter to the Board,Pat", body)
-        self.assertIn(",112,pat@example.com,", body)
+        self.assertIn(",0112,pat@example.com,", body)
 
 
 @override_settings(STORAGES=STORAGES, MEDIA_ROOT=MEDIA)

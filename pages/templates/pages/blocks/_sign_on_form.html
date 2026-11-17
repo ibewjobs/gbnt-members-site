@@ -8,8 +8,10 @@
       <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
       <label class="sign-on-check"><input type="checkbox" name="signed"{% if signed %} checked{% endif %}> {{ value.checkbox_label }}</label>
       <button type="submit" class="btn btn-primary">Save</button>
-      {% if signed %}<p class="meta">Your name is on the list. Untick and save to remove it{% if value.closes %} before {{ value.closes|date:"F j, g:i A" }}{% endif %}.</p>
-      {% elif value.closes %}<p class="meta">Open until {{ value.closes|date:"F j, Y, g:i A" }}.</p>{% endif %}
+      {% if confirmation %}<div class="alert alert-success sign-on-done" role="status">{{ confirmation }}</div>{% endif %}
+      {% if signed and value.signed_note %}<p class="sign-on-note">{{ value.signed_note }}</p>
+      {% elif not signed and value.unsigned_note %}<p class="sign-on-note">{{ value.unsigned_note }}</p>{% endif %}
+      {% if value.closes %}<p class="meta sign-on-note">Open until {{ value.closes|date:"F j, Y, g:i A" }}.</p>{% endif %}
     </form>
   {% else %}
     <p class="meta">This list closed {{ value.closes|date:"F j, Y" }}.{% if signed %} Your name is on it.{% endif %}</p>

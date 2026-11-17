@@ -1,0 +1,21 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}Announcement emails{% endblock %}
+{% block content %}
+  {% if invalid %}
+    <h1>Link not recognized</h1>
+    <p>This unsubscribe link isn't valid any more. If you're a member, sign in and change announcement emails on <a href="{% url 'my_account' %}">My account</a>.</p>
+  {% elif member.announcements_opt_out %}
+    <h1>You're unsubscribed</h1>
+    <p><strong>{{ email }}</strong> won't get {{ site_name }} announcement emails. You'll still get sign-in codes and password resets.</p>
+    <form method="post">
+      <button type="submit" name="action" value="resubscribe" class="btn btn-secondary">Changed your mind? Get announcements again</button>
+    </form>
+  {% else %}
+    <h1>{% if done %}You're subscribed again{% else %}Unsubscribe from announcements?{% endif %}</h1>
+    {% if done %}<p><strong>{{ email }}</strong> will get {{ site_name }} announcement emails.</p>
+    {% else %}<p>Stop {{ site_name }} announcement emails to <strong>{{ email }}</strong>? You'll still get sign-in codes and password resets.</p>{% endif %}
+    <form method="post">
+      <button type="submit" name="action" value="unsubscribe" class="btn {% if done %}btn-secondary{% else %}btn-primary{% endif %}">Unsubscribe</button>
+    </form>
+  {% endif %}
+{% endblock %}

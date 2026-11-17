@@ -148,14 +148,14 @@ class SignupMessages(BaseSiteSetting):
     signup_intro = RichTextField(
         "Signup form intro", blank=True, features=["bold", "italic", "link"],
         default="<p>For GBNT members. We'll email you a code to confirm your address, "
-                "then the office approves your account.</p>",
+                "then we approve your account.</p>",
         help_text="Shown at the top of the Create a member account form.")
     done_heading = models.CharField(
         "After-confirmation heading", max_length=120, default="Thanks, your email is confirmed",
         help_text="Heading of the page shown after the member enters their emailed code.")
     done_text = RichTextField(
         "After-confirmation text", blank=True, features=["bold", "italic", "link"],
-        default="<p>The office will check your lot numbers and approve your account. "
+        default="<p>We'll check your lot numbers and approve your account. "
                 "We'll email you when it's ready, usually within a few days.</p>")
 
     class Meta:

@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "axes",
     "core",
     "pages",
+    "announcements",
     # Wagtail (content editor at /cms/)
     "wagtail.contrib.redirects",
     "wagtail.contrib.settings",
@@ -150,6 +151,9 @@ else:
 DEFAULT_FROM_ADDRESS = os.environ.get("DEFAULT_FROM_ADDRESS", "noreply@gbnt.us")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or lazy_from_email()
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Announcement emails: at most this many per 24 hours (Brevo free plan allows 300/day in all;
+# the rest is left for sign-in codes and signup emails). Extra copies wait and go out later.
+ANNOUNCEMENT_DAILY_LIMIT = int(os.environ.get("ANNOUNCEMENT_DAILY_LIMIT", "250"))
 # Who gets an email when a new member confirms their address and needs approval
 MEMBER_SIGNUP_NOTIFY = [e.strip() for e in os.environ.get("MEMBER_SIGNUP_NOTIFY", "").split(",") if e.strip()]
 
@@ -173,7 +177,7 @@ OTP_TOTP_ISSUER = _urlparse(SITE_URL).hostname or "gbnt.us"  # label in authenti
 # Members' new-device code, emailed to them
 OTP_EMAIL_SUBJECT = lazy_code_subject()
 OTP_EMAIL_BODY_TEMPLATE_PATH = "core/email/login_code.txt"
-OTP_EMAIL_TOKEN_VALIDITY = 600
+OTP_EMAIL_TOKEN_VALIDITY = 24 * 3600  # emailed sign-in codes last 24 hours
 
 # "Don't ask again on this computer" checkbox on the code step: skips the code
 # (not the password) for 30 days in that browser. The cookie is signed and tied

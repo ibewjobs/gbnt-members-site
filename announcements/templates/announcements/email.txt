@@ -1,0 +1,10 @@
+{% autoescape off %}{% if test %}[TEST - only sent to you]
+
+{% endif %}{{ body_text }}
+
+--
+{{ site_name }}
+Reply to this email to reach us ({{ contact }}).
+You're getting this because you're a member of {{ site_name }}.
+Unsubscribe from announcements: {{ unsubscribe_url }}
+{% endautoescape %}

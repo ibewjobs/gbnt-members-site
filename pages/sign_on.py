@@ -9,6 +9,9 @@ from core.models import Member
 from .models import SignOn, sign_on_block
 
 
+DONE_KEY = "sign_on_done"
+
+
 def can_sign(user):
     if not user.is_authenticated or not user.is_active:
         return False
@@ -35,9 +38,11 @@ def toggle(request, page_id):
         messages.error(request, "This list is closed.")
         return redirect(back)
     if request.POST.get("signed") == "on":
-        _, created = SignOn.objects.get_or_create(page=page, user=request.user)
-        messages.success(request, "Your name has been added." if created else "Your name is already on the list.")
+        SignOn.objects.get_or_create(page=page, user=request.user)
+        result = "added"
     else:
         SignOn.objects.filter(page=page, user=request.user).delete()
-        messages.success(request, "Your name has been removed.")
+        result = "removed"
+    # Shown inside the sign-on block (see sign_on_tags), next to the Save button
+    request.session[DONE_KEY] = {"page": page.pk, "result": result}
     return redirect(back)

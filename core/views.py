@@ -68,6 +68,21 @@ class EmailLoginView(LoginView):
             form.fields["otp_token"].label = "Code"
         return form
 
+    def render(self, form=None, **kwargs):
+        member = getattr(form, "unconfirmed_member", None)
+        if member is not None:
+            # Signed up but never entered the code (left the page, code expired, other device):
+            # the right password proves it's them, so send a fresh code and go back to the code page.
+            self.storage.reset()
+            self.request.session[SESSION_KEY] = member.pk
+            if accounts.can_resend(member):
+                accounts.send_code(member)
+                messages.info(self.request, "Your email address isn't confirmed yet. We've emailed you a new code.")
+            else:
+                messages.info(self.request, "Your email address isn't confirmed yet. We emailed you a code a moment ago.")
+            return redirect("signup_verify")
+        return super().render(form, **kwargs)
+
 
 class AuthenticatorSetupView(SetupView):
     """The setup page only offers the authenticator app (staff). Members get email codes
