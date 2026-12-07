@@ -34,14 +34,6 @@ services: `app`, `mailer` and `db`. Caddy runs on the host in front of it and ha
 
 There are 168 automated tests, run against PostgreSQL before every deployment.
 
-## How it was built
-
-Steve Clark directed this project: what the site should do and how it should read, testing, and
-deployment on his own server. The code was written with
-[Claude](https://claude.ai), Anthropic's AI assistant, through a series of working sessions.
-[CHANGELOG.md](CHANGELOG.md) shows the timeline, from an empty Django project to the current site,
-in 11 days.
-
 ## Privacy
 
 No member data is in this repository. The test suite uses made-up names and example.com
