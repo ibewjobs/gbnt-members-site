@@ -1,8 +1,7 @@
 # Changelog
 
 The development history of gbnt.us, an independent members' site for a private camping club. It is
-not an official site of the club. Steve Clark directed, tested and deployed it. The code was written
-with Claude.
+not an official site of the club. Steve Clark directed, tested and deployed it.
 
 Each entry below is one release as it was deployed to the server. Dates are UTC, and commit IDs
 refer to this repository. The "Tests" column is the number of automated tests in that release. Every
