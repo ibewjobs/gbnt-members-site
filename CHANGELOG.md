@@ -25,7 +25,7 @@ release ran its full suite before deployment, on PostgreSQL from early on.
 | 2026-11-12 | Manual post ordering | 133 |
 | 2026-11-13 | My account page; account deletion | 143 |
 | 2026-11-17 | Announcement emails; 24-hour codes; admin safeguards | 168 |
-| Unreleased | Asking again for a code no longer kills earlier ones; sign-in password hint | 179 |
+| 2026-12-07 | Asking again for a code no longer kills earlier ones; sign-in password hint | 179 |
 
 ---
 
@@ -155,7 +155,7 @@ release ran its full suite before deployment, on PostgreSQL from early on.
 - Member-facing text now refers to the site's operators as "us".
 - The messages in the sign-on block can be edited.
 
-## Unreleased: codes that keep working
+## 2026-12-07: Codes that keep working
 
 Members got confused when several attempts sent several codes and only the newest worked.
 
