@@ -1,4 +1,56 @@
-# gbnt.us — Django starter
+# gbnt.us: members' site for a camping club
+
+The code behind [gbnt.us](https://gbnt.us), an independent site run by members of a private
+membership camping club in Washington State. It is **not an official site of the club**: its board
+and park staff don't run it. Members use it to read news and documents, see members-only
+pages, and add their names to sign-on lists. About 60 to 70 members have accounts, most of them not
+technical, so the wording on every screen is kept plain.
+
+## What it does
+
+- **Member accounts with roster checks.** Members sign up with their name and lot numbers. After
+  they confirm their email, each lot is checked against the club's membership roster. The check
+  allows one typo in a surname, and accepts nicknames, initials, hyphenated surnames and a spouse's
+  name. A match approves the account straight away. Anything unclear goes to staff with the reason.
+- **Two-factor sign-in.** Members get an emailed code on each new device. Staff and editors must
+  use an authenticator app, and an emailed code never opens the admin. Failed sign-ins lock the IP
+  address out (django-axes), with the real client IP taken from behind the reverse proxy.
+- **Content editing** with Wagtail: news sections, members-only pages and posts, and
+  permission-checked documents and images. Editors can change the site's wording without code
+  changes.
+- **Sign-on lists:** a page block where members add or remove their name, with an optional closing
+  date and a CSV export for staff.
+- **Announcement emails:** staff write, preview and test-send an announcement. A separate mailer
+  service sends one copy per member within a daily cap. Every email has a signed unsubscribe link
+  and RFC 8058 one-click unsubscribe headers.
+- **My account:** members can see their details, change their password, sign out other devices,
+  manage email preferences and delete their account.
+
+## Built with
+
+Python 3.13, Django 5.2, Wagtail, PostgreSQL 17, django-two-factor-auth and django-otp,
+django-axes, gunicorn (threaded workers) and WhiteNoise. It runs in Docker Compose as three
+services: `app`, `mailer` and `db`. Caddy runs on the host in front of it and handles HTTPS.
+
+There are 168 automated tests, run against PostgreSQL before every deployment.
+
+## How it was built
+
+Steve Clark directed this project: what the site should do and how it should read, testing, and
+deployment on his own server. The code was written with
+[Claude](https://claude.ai), Anthropic's AI assistant, through a series of working sessions.
+[CHANGELOG.md](CHANGELOG.md) shows the timeline, from an empty Django project to the current site,
+in 11 days.
+
+## Privacy
+
+No member data is in this repository. The test suite uses made-up names and example.com
+addresses. The roster is loaded through standard input and never stored in the repository. Secrets
+live in `.env`, which is git-ignored; `.env.example` lists the settings.
+
+---
+
+# Operator's guide
 
 ## Site name and address
 - Name: Wagtail editor -> Settings -> Sites -> (the site) -> Site name. Used in the header, browser
