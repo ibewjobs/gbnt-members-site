@@ -8,7 +8,9 @@ from django.contrib.auth.models import Group
 from django.contrib.sessions.models import Session
 from django.db import transaction
 from django.utils import timezone
+from django.template.loader import render_to_string
 from django.utils.crypto import constant_time_compare, salted_hmac
+from django.utils.dateparse import parse_datetime
 from django_otp.plugins.otp_email.models import EmailDevice
 
 from . import emails
@@ -16,8 +18,10 @@ from .site import site_name
 from .models import Lot, Member
 
 CODE_TTL = timedelta(hours=24)
-CODE_MAX_ATTEMPTS = 5
+CODE_MAX_ATTEMPTS = 5            # wrong tries, counted across all of a member's live signup codes
+CODES_KEPT = 5                   # signup codes that work at once (the newest and up to 4 earlier ones)
 RESEND_COOLDOWN = timedelta(seconds=60)
+LOGIN_CODE_MIN_LEFT = timedelta(hours=1)   # re-send a sign-in code only if it has this long left
 SIGNUPS_PER_IP_PER_HOUR = 5
 
 
@@ -52,12 +56,38 @@ def create_member(data, ip):
     return member
 
 
+def _live(sent_at, now):
+    return sent_at is not None and now - sent_at <= CODE_TTL
+
+
+def _earlier_codes(member, now):
+    """Earlier signup codes that still work: [(hash, sent_at), ...], oldest first."""
+    codes = []
+    for h, sent in member.earlier_codes or []:
+        sent_at = parse_datetime(sent)
+        if h and _live(sent_at, now):
+            codes.append((h, sent_at))
+    return codes
+
+
 def send_code(member):
+    """Email a new signup code. Codes sent earlier keep working until they expire (up to
+    CODES_KEPT at once), so a member who asked twice can use either email. After too many
+    wrong tries the slate is wiped: the old codes stop working and the count starts again."""
+    now = timezone.now()
+    kept = []
+    if member.email_code_attempts >= CODE_MAX_ATTEMPTS:
+        member.email_code_attempts = 0
+    else:
+        kept = _earlier_codes(member, now)
+        if member.email_code_hash and _live(member.email_code_sent_at, now):
+            kept.append((member.email_code_hash, member.email_code_sent_at))
+        kept = kept[-(CODES_KEPT - 1):]
     code = f"{secrets.randbelow(10**6):06d}"
+    member.earlier_codes = [[h, sent_at.isoformat()] for h, sent_at in kept]
     member.email_code_hash = _hash(code)
-    member.email_code_sent_at = timezone.now()
-    member.email_code_attempts = 0
-    member.save(update_fields=["email_code_hash", "email_code_sent_at", "email_code_attempts"])
+    member.email_code_sent_at = now
+    member.save(update_fields=["email_code_hash", "email_code_sent_at", "email_code_attempts", "earlier_codes"])
     emails.send(member.user.email, "signup_code", {"code": code, "member": member},
                 f"Your {site_name()} confirmation code")
 
@@ -68,21 +98,42 @@ def can_resend(member):
 
 def check_code(member, code):
     """Returns 'ok', 'wrong', 'expired' or 'locked'."""
-    if not member.email_code_hash or not member.email_code_sent_at:
-        return "expired"
+    now = timezone.now()
+    live = [h for h, _ in _earlier_codes(member, now)]
+    if member.email_code_hash and _live(member.email_code_sent_at, now):
+        live.append(member.email_code_hash)
     if member.email_code_attempts >= CODE_MAX_ATTEMPTS:
         return "locked"
-    if timezone.now() - member.email_code_sent_at > CODE_TTL:
+    if not live:
         return "expired"
-    if constant_time_compare(_hash(code.strip()), member.email_code_hash):
+    typed = _hash(code.strip())
+    if any([constant_time_compare(typed, h) for h in live]):     # list: compare against every code
         member.status = Member.Status.PENDING
         member.email_code_hash = ""
-        member.save(update_fields=["status", "email_code_hash"])
+        member.earlier_codes = []
+        member.save(update_fields=["status", "email_code_hash", "earlier_codes"])
         review_against_roster(member)
         return "ok"
     member.email_code_attempts += 1
     member.save(update_fields=["email_code_attempts"])
     return "locked" if member.email_code_attempts >= CODE_MAX_ATTEMPTS else "wrong"
+
+
+def send_login_code(device):
+    """Email the sign-in code for a new device. If the member's last code is still good (with at
+    least LOGIN_CODE_MIN_LEFT to go), send that same code again instead of making a new one, so
+    every email they've had works. django-otp's cooldown between emails still applies."""
+    if not isinstance(device, EmailDevice):
+        device.generate_challenge()              # authenticator apps: nothing is sent
+        return
+    if not device.token or device.valid_until - timezone.now() < LOGIN_CODE_MIN_LEFT:
+        device.generate_challenge()              # new code (django-otp's own delivery)
+        return
+    allowed, _ = device.generate_is_allowed()
+    if not allowed:
+        return                                   # emailed a moment ago
+    device.cooldown_set(commit=True)
+    device.send_mail(render_to_string(settings.OTP_EMAIL_BODY_TEMPLATE_PATH, {"token": device.token}))
 
 
 def review_against_roster(member):

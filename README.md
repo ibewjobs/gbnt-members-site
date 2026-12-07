@@ -130,7 +130,13 @@ migration file, rebuild. Migrations apply automatically on container start.
 - Forgotten passwords: /account/password/reset/ (link valid 24 hours).
 - Emailed codes (confirming the email at signup, and signing in on a new device) last 24 hours.
   A member who left the confirmation page can sign in with their email and password: the site
-  emails a fresh code (at most one a minute) and takes them back to the confirmation page.
+  emails a code (at most one a minute) and takes them back to the confirmation page.
+- Asking again doesn't kill earlier codes. At sign-in, a still-good code is simply emailed again
+  (a new one is made only once it's used or has under an hour left). At signup, each request sends
+  a new code but the earlier ones keep working: up to 5 at once, each for 24 hours. Five wrong
+  tries in total lock the confirmation page; asking for a new code then starts clean, and the
+  older codes stop working.
+- The sign-in page reminds members to use their gbnt.us password, not the park member portal's.
 - Approving: always use the Approve action (or Check against roster). Setting Status to Approved
   by hand doesn't turn on the login; the admin warns if you do. The "Login on" column and filter
   in Admin -> Members show who can actually sign in.

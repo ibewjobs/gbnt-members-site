@@ -1,5 +1,5 @@
 {% load site_tags %}{% autoescape off %}Your {% site_name %} sign-in code is: {{ token }}
 
-It's good for 24 hours. If you didn't just try to sign in, someone may know your password: change it at {% site_url %}/account/password/reset/
+It's good for 24 hours. If you asked more than once, it's the same code each time. If you didn't just try to sign in, someone may know your password: change it at {% site_url %}/account/password/reset/
 
 {% site_name %}{% endautoescape %}

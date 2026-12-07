@@ -25,6 +25,7 @@ release ran its full suite before deployment, on PostgreSQL from early on.
 | 2026-11-12 | Manual post ordering | 133 |
 | 2026-11-13 | My account page; account deletion | 143 |
 | 2026-11-17 | Announcement emails; 24-hour codes; admin safeguards | 168 |
+| Unreleased | Asking again for a code no longer kills earlier ones; sign-in password hint | 179 |
 
 ---
 
@@ -153,3 +154,23 @@ release ran its full suite before deployment, on PostgreSQL from early on.
 ### Wording
 - Member-facing text now refers to the site's operators as "us".
 - The messages in the sign-on block can be edited.
+
+## Unreleased: codes that keep working
+
+Members got confused when several attempts sent several codes and only the newest worked.
+
+### Sign-in codes
+- Asking again re-sends the member's current code instead of replacing it, so every email they've
+  had works. A new code is made only once the old one has been used or has less than an hour left.
+- The sentence above the code box now gives the right lifetime (24 hours, not 10 minutes) and says
+  repeat emails carry the same code.
+
+### Signup confirmation codes
+- These are stored hashed, so the same code can't be sent twice. Instead, earlier codes keep
+  working when a new one is sent: up to 5 at once, each for 24 hours.
+- Wrong tries are counted across all of them. After 5, asking for a new code starts clean and the
+  older codes stop working.
+
+### Sign-in page
+- A hint under the password box: "Your gbnt.us password, not your park member portal password."
+  A member had been locked out after typing the other one.

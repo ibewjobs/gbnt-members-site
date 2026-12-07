@@ -81,6 +81,11 @@ class EmailLoginView(LoginView):
             else:
                 messages.info(self.request, "Your email address isn't confirmed yet. We emailed you a code a moment ago.")
             return redirect("signup_verify")
+        if self.steps.current == self.TOKEN_STEP and not (form and form.is_bound and not form.is_valid()):
+            # Instead of LoginView.render's generate_challenge(): re-send a still-valid emailed code
+            # rather than replacing it, so a member who tried twice isn't left with a dead first email.
+            accounts.send_login_code(self.get_device())
+            return super(LoginView, self).render(form, **kwargs)
         return super().render(form, **kwargs)
 
 

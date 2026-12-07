@@ -15,6 +15,7 @@ class EmailAuthenticationForm(AuthenticationForm):
         super().__init__(request, *args, **kwargs)
         self.fields["username"].label = "Email"
         self.fields["username"].widget.attrs.update({"autocomplete": "email", "autocapitalize": "none"})
+        self.fields["password"].help_text = "Your gbnt.us password, not your park member portal password."
 
     def confirm_login_allowed(self, user):
         if user.is_active:

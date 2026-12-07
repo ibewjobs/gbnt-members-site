@@ -24,7 +24,8 @@ def code_prompt(device):
 
     if isinstance(device, EmailDevice):
         email = device.email or device.user.email
-        return (f"We emailed a 6-digit code to {mask_email(email)}. It's good for 10 minutes. "
+        return (f"We emailed a 6-digit code to {mask_email(email)}. It's good for 24 hours, and if you "
+                "asked more than once, it's the same code each time. "
                 "Check your spam or junk folder if it doesn't arrive.")
     if isinstance(device, TOTPDevice):
         return "Enter the 6-digit code from your authenticator app."

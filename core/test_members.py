@@ -73,6 +73,67 @@ class SignupTests(TestCase):
         self.client.post("/account/signup/verify/", {"code": code_in(mail.outbox[-1])})
         self.assertEqual(Member.objects.get().status, Member.Status.PENDING)
 
+    def resend(self):
+        Member.objects.update(email_code_sent_at=timezone.now() - timedelta(minutes=2))   # past the cooldown
+        self.client.post("/account/signup/verify/", {"resend": "1"})
+        return code_in(mail.outbox[-1])
+
+    def test_earlier_code_still_works_after_resend(self):
+        self.signup()
+        first = code_in(mail.outbox[0])
+        second = self.resend()
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("any of them works", mail.outbox[-1].body)
+        self.assertNotEqual(Member.objects.get().earlier_codes, [])
+        self.assertNotIn(first, str(Member.objects.get().earlier_codes))    # kept hashed
+        self.assertNotEqual(first, second)
+        r = self.client.post("/account/signup/verify/", {"code": first})
+        self.assertRedirects(r, "/account/signup/done/")
+        m = Member.objects.get()
+        self.assertEqual(m.status, Member.Status.PENDING)
+        self.assertEqual(m.earlier_codes, [])
+
+    def test_newest_code_works_too(self):
+        self.signup()
+        newest = self.resend()
+        self.client.post("/account/signup/verify/", {"code": newest})
+        self.assertEqual(Member.objects.get().status, Member.Status.PENDING)
+
+    def test_at_most_five_codes_work(self):
+        self.signup()
+        codes = [code_in(mail.outbox[0])] + [self.resend() for _ in range(5)]
+        self.assertEqual(len(Member.objects.get().earlier_codes), 4)
+        r = self.client.post("/account/signup/verify/", {"code": codes[0]})          # oldest of six: dropped
+        self.assertContains(r, "isn&#x27;t right")
+        self.client.post("/account/signup/verify/", {"code": codes[1]})
+        self.assertEqual(Member.objects.get().status, Member.Status.PENDING)
+
+    def test_earlier_code_expires_after_24_hours(self):
+        self.signup()
+        first = code_in(mail.outbox[0])
+        self.resend()
+        m = Member.objects.get()
+        m.earlier_codes = [[h, (timezone.now() - timedelta(hours=25)).isoformat()] for h, _ in m.earlier_codes]
+        m.save()
+        r = self.client.post("/account/signup/verify/", {"code": first})
+        self.assertContains(r, "isn&#x27;t right")
+
+    def test_wrong_tries_count_across_codes_and_lockout_wipes_old_codes(self):
+        self.signup()
+        first = code_in(mail.outbox[0])
+        for _ in range(3):
+            self.client.post("/account/signup/verify/", {"code": "000000"})
+        second = self.resend()                                  # doesn't reset the count
+        for _ in range(2):
+            r = self.client.post("/account/signup/verify/", {"code": "000000"})
+        self.assertContains(r, "Too many wrong tries")
+        self.assertContains(self.client.post("/account/signup/verify/", {"code": second}), "Too many wrong tries")
+        fresh = self.resend()                                   # after lockout: a clean start
+        self.assertEqual(Member.objects.get().earlier_codes, [])
+        self.assertContains(self.client.post("/account/signup/verify/", {"code": first}), "isn&#x27;t right")
+        self.client.post("/account/signup/verify/", {"code": fresh})
+        self.assertEqual(Member.objects.get().status, Member.Status.PENDING)
+
     def test_code_lasts_24_hours(self):
         self.signup()
         self.assertIn("good for 24 hours", mail.outbox[0].body)
@@ -183,6 +244,65 @@ class MemberSignInTests(TestCase):
         r = self.client.get("/members/")
         self.assertContains(r, "Welcome, Pat")
         self.assertContains(r, "112")
+
+    def past_cooldown(self):
+        EmailDevice.objects.update(last_generated_timestamp=timezone.now() - timedelta(minutes=2))
+
+    def test_second_try_resends_the_same_code(self):
+        accounts.approve(self.member)
+        mail.outbox.clear()
+        self.password_step()
+        first = code_in(mail.outbox[0])
+        self.assertIn("same code each time", mail.outbox[0].body)
+        self.past_cooldown()
+        Client().post("/account/login/", {"login_view-current_step": "auth", "auth-username": "pat@example.com",
+                                          "auth-password": "trail-mix-2026!"}, **IP)      # e.g. on their phone
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(code_in(mail.outbox[1]), first)
+        self.token_step(first)                                      # the first email still works
+        self.assertEqual(self.client.get("/members/").status_code, 200)
+
+    def test_no_second_email_within_a_minute(self):
+        accounts.approve(self.member)
+        mail.outbox.clear()
+        self.password_step()
+        self.password_step()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_used_code_is_not_sent_again(self):
+        accounts.approve(self.member)
+        self.password_step()
+        used = code_in(mail.outbox[-1])
+        self.token_step(used)
+        self.client.logout()
+        self.past_cooldown()
+        mail.outbox.clear()
+        self.password_step()
+        self.assertNotEqual(code_in(mail.outbox[0]), used)
+
+    def test_nearly_expired_code_is_replaced(self):
+        accounts.approve(self.member)
+        self.password_step()
+        old = code_in(mail.outbox[-1])
+        EmailDevice.objects.update(valid_until=timezone.now() + timedelta(minutes=30))
+        self.past_cooldown()
+        mail.outbox.clear()
+        Client().post("/account/login/", {"login_view-current_step": "auth", "auth-username": "pat@example.com",
+                                          "auth-password": "trail-mix-2026!"}, **IP)
+        new = code_in(mail.outbox[0])
+        self.assertNotEqual(new, old)
+        self.assertEqual(EmailDevice.objects.get().token, new)
+        self.assertGreater(EmailDevice.objects.get().valid_until, timezone.now() + timedelta(hours=23))
+
+    def test_code_page_says_24_hours(self):
+        accounts.approve(self.member)
+        r = self.password_step()
+        self.assertContains(r, "good for 24 hours")
+        self.assertNotContains(r, "10 minutes")
+
+    def test_sign_in_page_password_hint(self):
+        r = self.client.get("/account/login/")
+        self.assertContains(r, "Your gbnt.us password, not your park member portal password.")
 
     def test_remembered_device_skips_code(self):
         accounts.approve(self.member)

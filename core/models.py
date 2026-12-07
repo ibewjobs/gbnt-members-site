@@ -66,6 +66,8 @@ class Member(models.Model):
     email_code_hash = models.CharField(max_length=64, blank=True)
     email_code_sent_at = models.DateTimeField(null=True, blank=True)
     email_code_attempts = models.PositiveSmallIntegerField(default=0)
+    # Earlier codes that still work: [[hash, sent_at ISO time], ...]. See accounts.send_code.
+    earlier_codes = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-created"]
